@@ -17,8 +17,10 @@ import {
   exportLimiter,
   otpLimiter,
   supportLimiter,
+  ttsLimiter,
   verifyOtpLimiter,
 } from "../middleware/rateLimiter";
+import getTtsAudio from "../controller/tts/ttsController";
 import verifyTokenMiddleware from "../middleware/verifyToken";
 import sentOtp from "../controller/otp/sentOtp";
 import verifyOtp from "../controller/otp/verifyOtp";
@@ -75,6 +77,9 @@ router.post("/api/learningModeService", auth, chatLimiter, learningModeService);
 // ── Translation + grammar feedback (separate quota from conversations) ──
 router.post("/api/translate", auth, assistLimiter, translateLanguage);
 router.post("/api/get-feedback", auth, assistLimiter, getFeedback);
+
+// ── Server-side Kokoro TTS ──
+router.get("/api/tts", auth, ttsLimiter, getTtsAudio);
 
 // ── Content + history ──
 router.get("/api/chatHistory", auth, chatHistory);

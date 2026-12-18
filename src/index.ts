@@ -8,6 +8,8 @@ import compression from "compression";
 import connectDb from "./db/connectDb";
 import web from "./router/web";
 import client from "./redis/redisClient";
+import { warmKokoro } from "./lib/tts/kokoro";
+import { stopWorker } from "./lib/tts/kokoroWorker";
 import { assertTokenKey } from "./token/jwtToken";
 import { paymentWebhook } from "./controller/payment/paymentController";
 
@@ -96,9 +98,24 @@ const startServer = async () => {
     });
 
     const port: number = parseInt(process.env.PORT || "4000", 10);
-    app.listen(port, () => {
+    const server = app.listen(port, () => {
       console.log(`server is running on  http://localhost:${port}`);
+      warmKokoro();
     });
+
+    // Clean shutdown (nodemon restarts send SIGTERM): stop the TTS worker before exiting,
+    // otherwise the ONNX runtime can abort and leave the port half-closed.
+    let shuttingDown = false;
+    const shutdown = async () => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      server.close();
+      await stopWorker();
+      await client.quit().catch(() => undefined);
+      process.exit(0);
+    };
+    process.once("SIGTERM", shutdown);
+    process.once("SIGINT", shutdown);
   } catch (err) {
     console.error("Error while server is getting started:", err);
     process.exit(1);

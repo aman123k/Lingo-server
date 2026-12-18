@@ -111,28 +111,49 @@ export const generate = async (
   const ai = getClient();
   let lastError: unknown;
 
-  for (const model of MODEL_CHAINS[kind]()) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config: {
-          systemInstruction,
-          maxOutputTokens: MAX_OUTPUT_TOKENS[kind],
-          thinkingConfig: { thinkingLevel: THINKING[kind] },
-          ...(kind === "utility" ? { temperature: 0 } : {}),
-        },
-      });
-      const text = response.text?.trim();
-      if (text) return text;
-      lastError = new Error(`Empty response from ${model}`);
-    } catch (err: any) {
-      lastError = err;
-      if (!RETRYABLE_STATUS.has(Number(err?.status))) throw err;
-      console.warn(`Gemini model ${model} failed with ${err?.status}; trying next model.`);
+  // Two passes over the model chain: Google's free tier often returns 503 ("model overloaded")
+  // for a few seconds at a time, so after every model fails we pause briefly and try once more.
+  for (let pass = 0; pass < 2; pass++) {
+    if (pass > 0) {
+      await sleep(1500);
+      console.warn(`All Gemini ${kind} models were busy; retrying once.`);
+    }
+
+    for (const model of MODEL_CHAINS[kind]()) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction,
+            maxOutputTokens: MAX_OUTPUT_TOKENS[kind],
+            thinkingConfig: { thinkingLevel: THINKING[kind] },
+            // Don't let one slow model hold the user: give up and try the next one.
+            httpOptions: { timeout: REQUEST_TIMEOUT_MS[kind] },
+            ...(kind === "utility" ? { temperature: 0 } : {}),
+          },
+        });
+        const text = response.text?.trim();
+        if (text) return text;
+        lastError = new Error(`Empty response from ${model}`);
+      } catch (err: any) {
+        lastError = err;
+        const status = Number(err?.status);
+        const timedOut = err?.name === "AbortError" || /timed? ?out|aborted/i.test(String(err?.message));
+        if (!timedOut && !RETRYABLE_STATUS.has(status)) throw err;
+        console.warn(`Gemini model ${model} failed (${timedOut ? "timeout" : status}); trying next model.`);
+      }
     }
   }
 
   throw lastError;
+};
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Per-request timeout for each model attempt.
+const REQUEST_TIMEOUT_MS = {
+  chat: 25_000,
+  utility: 15_000,
 };
 
