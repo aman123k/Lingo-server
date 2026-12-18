@@ -76,6 +76,64 @@ const splitIntoChunks = (text: string, maxLen = MAX_CHUNK_CHARS): string[] => {
   return chunks;
 };
 
+// The first part is kept short so the first sound arrives quickly; later parts are longer.
+const FIRST_PART_MIN_CHARS = 40;
+const FIRST_PART_MAX_CHARS = 140;
+const PART_MAX_CHARS = 260;
+
+/**
+ * Splits a reply into the parts the client plays one after another (`/api/tts?part=N`).
+ * Every part except the last one is stable while text is still streaming in: adding text
+ * never changes earlier parts, so they can be generated before the reply has finished.
+ */
+export const splitForSpeech = (raw: string): string[] => {
+  const cleaned = cleanTtsText(raw);
+  if (!cleaned) return [];
+
+  const sentences = cleaned.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const parts: string[] = [];
+  let current = "";
+
+  for (const sentence of sentences) {
+    const isFirst = parts.length === 0;
+    const max = isFirst ? FIRST_PART_MAX_CHARS : PART_MAX_CHARS;
+
+    // A short first part is closed as soon as it is long enough to sound natural.
+    if (isFirst && current.length >= FIRST_PART_MIN_CHARS) {
+      parts.push(current);
+      current = "";
+    }
+
+    if (current && current.length + 1 + sentence.length > max) {
+      parts.push(current);
+      current = sentence;
+    } else {
+      current = current ? `${current} ${sentence}` : sentence;
+    }
+  }
+  if (current) parts.push(current);
+
+  // Very long sentences are still broken up inside the worker (splitIntoChunks).
+  return parts;
+};
+
+/**
+ * Starts generating audio for the given parts in the background so it is cached (or already
+ * in progress) when the client asks for it. Errors are ignored: the request path retries.
+ */
+export const prewarmSpeech = (
+  parts: string[],
+  options: { voice: string; speed: number },
+  alreadyStarted: Set<string>
+): void => {
+  parts.forEach((part, index) => {
+    const key = `${options.voice}|${options.speed}|${part}`;
+    if (alreadyStarted.has(key)) return;
+    alreadyStarted.add(key);
+    synthesize(part, { ...options, priority: index === 0 ? "high" : "low" }).catch(() => undefined);
+  });
+};
+
 /** Encodes mono Float32 PCM samples into a 16-bit WAV Buffer. */
 const encodeWav = (samples: Float32Array, sampleRate: number): Buffer => {
   const numChannels = 1;
@@ -124,7 +182,7 @@ const getTtsConfig = (options?: { voice?: string; speed?: number }) => {
  */
 export const synthesize = async (
   text: string,
-  options?: { voice?: string; speed?: number }
+  options?: { voice?: string; speed?: number; priority?: "high" | "low" }
 ): Promise<Buffer> => {
   const cleaned = cleanTtsText(text);
   if (!cleaned) {
@@ -146,7 +204,12 @@ export const synthesize = async (
 
   const job = (async () => {
     // Speech is generated in a worker thread so the API stays responsive.
-    const { audio, sampleRate } = await generateInWorker(splitIntoChunks(cleaned), voice, speed);
+    const { audio, sampleRate } = await generateInWorker(
+      splitIntoChunks(cleaned),
+      voice,
+      speed,
+      options?.priority ?? "high"
+    );
     const wav = encodeWav(audio, sampleRate);
     await fs.mkdir(cacheDir, { recursive: true });
     await fs.writeFile(cachePath, wav);

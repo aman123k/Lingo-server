@@ -76,10 +76,11 @@ export const exportLimiter = rateLimit({
   message: tooMany(ERROR_MESSAGES.TOO_MANY_MESSAGES),
 });
 
-// Server-side TTS synthesis: 30 requests per minute per user.
+// Server-side TTS synthesis: 90 requests per minute per user
+// (each reply is fetched in a few sentence-sized parts).
 export const ttsLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 30,
+  limit: 90,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: userOrIpKey,

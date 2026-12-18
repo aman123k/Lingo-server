@@ -23,10 +23,23 @@ const load = () => {
 };
 
 // Jobs run one after another (ONNX already uses several CPU threads per job).
-let queue = Promise.resolve();
+// "high" jobs (audio someone is waiting for right now) go ahead of "low" background prewarm jobs.
+const high = [];
+const low = [];
+let running = false;
 parentPort.on("message", (job) => {
-  queue = queue.then(() => handle(job));
+  (job.priority === "low" ? low : high).push(job);
+  if (!running) drain();
 });
+
+async function drain() {
+  running = true;
+  while (high.length || low.length) {
+    const job = high.length ? high.shift() : low.shift();
+    await handle(job);
+  }
+  running = false;
+}
 
 async function handle(job) {
   try {
@@ -121,8 +134,19 @@ const send = <T>(job: Record<string, unknown>): Promise<T> =>
   });
 
 /** Generates speech for the given text chunks in the worker thread. */
-export const generateInWorker = (chunks: string[], voice: string, speed: number) =>
-  send<{ audio: Float32Array; sampleRate: number }>({ type: "generate", chunks, voice, speed });
+export const generateInWorker = (
+  chunks: string[],
+  voice: string,
+  speed: number,
+  priority: "high" | "low" = "high"
+) =>
+  send<{ audio: Float32Array; sampleRate: number }>({
+    type: "generate",
+    chunks,
+    voice,
+    speed,
+    priority,
+  });
 
 /** Loads the model in the background so the first user doesn't wait for it. */
 export const warmWorker = () => send<void>({ type: "warm" });
