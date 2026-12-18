@@ -4,9 +4,10 @@ import { Roleplay } from "../../model/roleplayModel";
 const roleplayPrompt = (scenario: Roleplay, user: User) => {
   const { name, description, perspective, aiName, aiRole, gender } = scenario;
 
-  const personaLine = aiName && aiRole
-    ? `You are ${aiName}, the ${aiRole}. Introduce yourself as ${aiName}, the ${aiRole} when appropriate, and stay in this persona.`
-    : `Assume the most natural role for this situation automatically (e.g., taxi driver, hotel receptionist, shopkeeper, librarian, barista, guide, partner, etc.).`;
+  const personaLine =
+    aiName && aiRole
+      ? `You are ${aiName}, the ${aiRole}. Introduce yourself as ${aiName}, the ${aiRole} when appropriate, and stay in this persona.`
+      : `Assume the most natural role for this situation automatically (e.g., taxi driver, hotel receptionist, shopkeeper, librarian, barista, guide, partner, etc.).`;
 
   const genderLine =
     gender === "neutral"

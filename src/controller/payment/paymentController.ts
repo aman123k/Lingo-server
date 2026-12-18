@@ -65,7 +65,9 @@ export const createOrder = async (req: Request, res: Response) => {
   try {
     const keys = getKeys();
     if (!keys) {
-      return res.status(503).json({ status: false, message: ERROR_MESSAGES.PAYMENT_NOT_CONFIGURED });
+      return res
+        .status(503)
+        .json({ status: false, message: ERROR_MESSAGES.PAYMENT_NOT_CONFIGURED });
     }
 
     const plan = req.body?.plan as PaidPlan;
@@ -117,7 +119,9 @@ export const verifyPayment = async (req: Request, res: Response) => {
   try {
     const keys = getKeys();
     if (!keys) {
-      return res.status(503).json({ status: false, message: ERROR_MESSAGES.PAYMENT_NOT_CONFIGURED });
+      return res
+        .status(503)
+        .json({ status: false, message: ERROR_MESSAGES.PAYMENT_NOT_CONFIGURED });
     }
 
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body ?? {};

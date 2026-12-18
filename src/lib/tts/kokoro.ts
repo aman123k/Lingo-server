@@ -102,10 +102,7 @@ const encodeWav = (samples: Float32Array, sampleRate: number): Buffer => {
   let offset = 44;
   for (let i = 0; i < samples.length; i++) {
     const clamped = Math.max(-1, Math.min(1, samples[i] ?? 0));
-    buffer.writeInt16LE(
-      clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff,
-      offset
-    );
+    buffer.writeInt16LE(clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, offset);
     offset += 2;
   }
 
@@ -113,16 +110,11 @@ const encodeWav = (samples: Float32Array, sampleRate: number): Buffer => {
 };
 
 const getTtsConfig = (options?: { voice?: string; speed?: number }) => {
-  const voice =
-    options?.voice?.trim() || process.env.TTS_VOICE?.trim() || "af_heart";
+  const voice = options?.voice?.trim() || process.env.TTS_VOICE?.trim() || "af_heart";
   const rawSpeed =
-    options?.speed !== undefined
-      ? options.speed
-      : Number(process.env.TTS_SPEED ?? "1.0");
+    options?.speed !== undefined ? options.speed : Number(process.env.TTS_SPEED ?? "1.0");
   const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1.0;
-  const cacheDir = path.resolve(
-    process.env.TTS_CACHE_DIR?.trim() || "./tts-cache"
-  );
+  const cacheDir = path.resolve(process.env.TTS_CACHE_DIR?.trim() || "./tts-cache");
   return { voice, speed, cacheDir };
 };
 
@@ -140,10 +132,7 @@ export const synthesize = async (
   }
 
   const { voice, speed, cacheDir } = getTtsConfig(options);
-  const hash = crypto
-    .createHash("sha256")
-    .update(`${voice}|${speed}|${cleaned}`)
-    .digest("hex");
+  const hash = crypto.createHash("sha256").update(`${voice}|${speed}|${cleaned}`).digest("hex");
   const cachePath = path.join(cacheDir, `${hash}.wav`);
 
   try {

@@ -100,7 +100,10 @@ const getProgress = async (req: Request, res: Response) => {
 
     // 4. Mode Breakdown (every learning mode)
     const modeBreakdown = Object.fromEntries(
-      ALL_MODES.map((mode) => [mode, userMessages.filter((m) => m.conversationMode === mode).length])
+      ALL_MODES.map((mode) => [
+        mode,
+        userMessages.filter((m) => m.conversationMode === mode).length,
+      ])
     );
 
     // 5. Weekly Activity (Last 7 Days)

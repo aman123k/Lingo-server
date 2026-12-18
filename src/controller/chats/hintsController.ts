@@ -28,12 +28,7 @@ export const getHints = async (req: Request, res: Response) => {
   try {
     const chatSessionId = cleanSessionId(body.chatSessionId);
     const scope = scopeFilter(body);
-    const history = await getLastConversations(
-      user._id,
-      mode,
-      { ...scope, chatSessionId },
-      10
-    );
+    const history = await getLastConversations(user._id, mode, { ...scope, chatSessionId }, 10);
 
     const transcript = history
       .reverse()

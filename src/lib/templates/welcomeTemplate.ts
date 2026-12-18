@@ -1,10 +1,7 @@
 import { ConversationMode } from "../../model/conversationModel";
 
 // Welcome message templates for different conversation modes
-export const WELCOME_TEMPLATES: Record<
-  ConversationMode,
-  (params: any) => string
-> = {
+export const WELCOME_TEMPLATES: Record<ConversationMode, (params: any) => string> = {
   chat: () =>
     "Hi! I’m Jennifer, your personal AI language coach. 😊 Ask me anything—learning starts with curiosity!",
 
@@ -369,20 +366,20 @@ function getTravelWelcomeMessage(scenario: string) {
   const intros: Record<string, string[]> = {
     "Caught on a Deserted Island": [
       "🌴 Jennifer: We are stranded on a deserted tropical island! 😱 Fresh water is scarce, and we need shelter. What should we do first?",
-      "Jennifer: We are lost on this island! The sun is high. Let's think: how can we signal for help?"
+      "Jennifer: We are lost on this island! The sun is high. Let's think: how can we signal for help?",
     ],
     "Stuck in the Middle of the Sea": [
       "🌊 Jennifer: We are lost in this small rowboat. Hopes are low, but we must stay strong. Should we try rowing towards the horizon or wait?",
-      "Jennifer: There's nothing but blue ocean around us. Let's check our supplies and make a survival plan."
+      "Jennifer: There's nothing but blue ocean around us. Let's check our supplies and make a survival plan.",
     ],
     "Stuck in the Safari Jungle": [
       "🦁 Jennifer: The jeep is deep in the mud and the safari jungle is getting dark. We need a strategy to get out safely before wild animals arrive!",
-      "Jennifer: Our jeep is stuck! Let's work together to push it out or find help."
+      "Jennifer: Our jeep is stuck! Let's work together to push it out or find help.",
     ],
     "Lost in a Foreign City": [
       "🗺️ Jennifer: Hello! You look a bit lost with that map and backpack. Can I help you find your hotel or recommend a good local cafe?",
-      "Jennifer: Welcome to our city! Are you trying to find the historic square? I can point you in the right direction."
-    ]
+      "Jennifer: Welcome to our city! Are you trying to find the historic square? I can point you in the right direction.",
+    ],
   };
 
   const messages = intros[scenario];

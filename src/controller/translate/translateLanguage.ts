@@ -17,7 +17,9 @@ const translateLanguage = async (req: Request, res: Response) => {
 
     const targetLanguage = user.translationLanguage;
     if (!targetLanguage) {
-      return res.status(400).json({ status: false, message: ERROR_MESSAGES.TRANSLATION_LANGUAGE_MISSING });
+      return res
+        .status(400)
+        .json({ status: false, message: ERROR_MESSAGES.TRANSLATION_LANGUAGE_MISSING });
     }
 
     // Only the owner's messages can be translated.

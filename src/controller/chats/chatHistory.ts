@@ -26,7 +26,12 @@ const chatHistory = async (req: Request, res: Response) => {
     // Resolve the active chat session: the one asked for, else the most recent, else a new one.
     const requested = query.sessionId;
     let chatSessionId: string;
-    if (typeof requested === "string" && requested && requested !== "undefined" && requested !== "null") {
+    if (
+      typeof requested === "string" &&
+      requested &&
+      requested !== "undefined" &&
+      requested !== "null"
+    ) {
       chatSessionId = cleanSessionId(requested);
     } else {
       const latestMsg = await conversationModel
@@ -83,9 +88,7 @@ const chatHistory = async (req: Request, res: Response) => {
       });
     }
 
-    const messagesWithVoice = await Promise.all(
-      newest.reverse().map((msg) => attachVoice(msg))
-    );
+    const messagesWithVoice = await Promise.all(newest.reverse().map((msg) => attachVoice(msg)));
 
     return res.status(200).json({
       status: true,

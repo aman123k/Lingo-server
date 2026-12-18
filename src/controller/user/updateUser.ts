@@ -30,7 +30,9 @@ const updateUser = async (req: Request, res: Response) => {
 
       if (updatePass) {
         if (user.loginWith !== "PASSWORD") {
-          return res.status(400).json({ status: false, message: ERROR_MESSAGES.PASSWORD_NOT_AVAILABLE });
+          return res
+            .status(400)
+            .json({ status: false, message: ERROR_MESSAGES.PASSWORD_NOT_AVAILABLE });
         }
         if (!isStrongPassword(updatePass)) {
           return res.status(400).json({ status: false, message: PASSWORD_RULE_MESSAGE });
@@ -41,7 +43,9 @@ const updateUser = async (req: Request, res: Response) => {
           !!withPassword?.password &&
           (await bcrypt.compare(currentPassword, withPassword.password));
         if (!matches) {
-          return res.status(401).json({ status: false, message: ERROR_MESSAGES.CURRENT_PASSWORD_WRONG });
+          return res
+            .status(401)
+            .json({ status: false, message: ERROR_MESSAGES.CURRENT_PASSWORD_WRONG });
         }
         update.password = await bcrypt.hash(updatePass, 10);
         passwordChanged = true;

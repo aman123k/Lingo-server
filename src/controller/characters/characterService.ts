@@ -13,7 +13,9 @@ const characterService = async (req: Request, res: Response) => {
       return res.status(400).json({ status: false, message: "A valid character ID is required" });
     }
 
-    const character = await characterModel.findById(characterId).lean<Character & { _id: unknown }>();
+    const character = await characterModel
+      .findById(characterId)
+      .lean<Character & { _id: unknown }>();
     if (!character) {
       return res.status(404).json({ status: false, message: "Character not found" });
     }

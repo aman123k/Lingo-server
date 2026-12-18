@@ -24,11 +24,7 @@ import {
 import blockGuests from "../middleware/blockGuests";
 import { createGuest, upgradeGuest } from "../controller/user/guestAuth";
 import getTtsAudio from "../controller/tts/ttsController";
-import {
-  getVoices,
-  previewVoice,
-  updateUserVoice,
-} from "../controller/tts/voiceController";
+import { getVoices, previewVoice, updateUserVoice } from "../controller/tts/voiceController";
 import { updateTimezone } from "../controller/user/updateTimezone";
 import { getProgressXp } from "../controller/progress/xpController";
 import { rephraseMessage, rephraseTts } from "../controller/chats/rephraseController";

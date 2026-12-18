@@ -106,7 +106,10 @@ export const checkFeatureLimit = async (
 };
 
 /** What each paid plan costs (in paise) and how long it lasts. Keep in sync with SubscriptionModal.tsx. */
-export const PLAN_CATALOG: Record<Exclude<Plan, "free" | "guest">, { amountInPaise: number; durationDays: number }> = {
+export const PLAN_CATALOG: Record<
+  Exclude<Plan, "free" | "guest">,
+  { amountInPaise: number; durationDays: number }
+> = {
   gold: { amountInPaise: 79900, durationDays: 30 }, // ₹799 / month
   platinum: { amountInPaise: 599900, durationDays: 365 }, // ₹5,999 / year
 };

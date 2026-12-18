@@ -4,11 +4,7 @@ import { Request, Response } from "express";
 import { Resend } from "resend";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
 import { startSession } from "../../lib/session";
-import {
-  invalidateUserCache,
-  toPublicUser,
-  toSafeUser,
-} from "../../lib/userCache";
+import { invalidateUserCache, toPublicUser, toSafeUser } from "../../lib/userCache";
 import {
   cleanString,
   escapeHtml,
@@ -31,19 +27,14 @@ const getGuestHourlyCap = (): number => {
  * Extracts a valid, currently active guest user's `_id` from the request's auth cookie,
  * if the caller is currently signed in as a guest.
  */
-export const readGuestIdFromRequest = async (
-  req: Request
-): Promise<string | null> => {
+export const readGuestIdFromRequest = async (req: Request): Promise<string | null> => {
   const token = req.cookies?.Lingo;
   if (!token) return null;
 
   const decoded = verifyToken(token) as { _id?: string; v?: number } | null;
   if (!decoded?._id) return null;
 
-  const user = await userModel
-    .findById(decoded._id)
-    .select("isGuest tokenVersion")
-    .lean();
+  const user = await userModel.findById(decoded._id).select("isGuest tokenVersion").lean();
   if (!user || !user.isGuest) return null;
   if ((decoded.v ?? 0) !== (user.tokenVersion ?? 0)) return null;
 

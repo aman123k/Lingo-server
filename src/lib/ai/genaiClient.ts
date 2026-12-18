@@ -23,9 +23,17 @@ const modelsFromEnv = (name: string, fallback: string[]) => {
 
 const MODEL_CHAINS = {
   chat: () =>
-    modelsFromEnv("GEMINI_CHAT_MODELS", ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]),
+    modelsFromEnv("GEMINI_CHAT_MODELS", [
+      "gemini-3.5-flash-lite",
+      "gemini-3.6-flash",
+      "gemini-3.8-flash",
+    ]),
   utility: () =>
-    modelsFromEnv("GEMINI_UTILITY_MODELS", ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"]),
+    modelsFromEnv("GEMINI_UTILITY_MODELS", [
+      "gemini-3.5-flash-lite",
+      "gemini-3.6-flash",
+      "gemini-3.1-flash-lite",
+    ]),
 };
 
 // Minimal thinking keeps replies fast (Flash-Lite answers in ~1.5 s; 3.8 Flash took 10-20 s in tests).
@@ -143,9 +151,12 @@ export const generate = async (
       } catch (err: any) {
         lastError = err;
         const status = Number(err?.status);
-        const timedOut = err?.name === "AbortError" || /timed? ?out|aborted/i.test(String(err?.message));
+        const timedOut =
+          err?.name === "AbortError" || /timed? ?out|aborted/i.test(String(err?.message));
         if (!timedOut && !RETRYABLE_STATUS.has(status)) throw err;
-        console.warn(`Gemini model ${model} failed (${timedOut ? "timeout" : status}); trying next model.`);
+        console.warn(
+          `Gemini model ${model} failed (${timedOut ? "timeout" : status}); trying next model.`
+        );
       }
     }
   }
@@ -276,4 +287,3 @@ const TOTAL_BUDGET_MS = {
   chat: 35_000,
   utility: 20_000,
 };
-

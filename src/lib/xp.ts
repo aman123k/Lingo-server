@@ -50,9 +50,7 @@ export const awardXp = async (
 
   // Check today's XP earned so far (UTC window covering the user's local day)
   const dayStart = new Date(Date.now() - 26 * 60 * 60 * 1000);
-  const recentEvents = await xpEventModel
-    .find({ userId, createdAt: { $gte: dayStart } })
-    .lean();
+  const recentEvents = await xpEventModel.find({ userId, createdAt: { $gte: dayStart } }).lean();
   const todayXp = recentEvents
     .filter((e) => formatDateInTimezone(new Date(e.createdAt), tz) === today)
     .reduce((sum, e) => sum + e.amount, 0);
@@ -180,9 +178,7 @@ export const getXpSummary = async (userId: string) => {
   const today = formatDateInTimezone(new Date(), tz);
   const sevenDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
 
-  const events = await xpEventModel
-    .find({ userId, createdAt: { $gte: sevenDaysAgo } })
-    .lean();
+  const events = await xpEventModel.find({ userId, createdAt: { $gte: sevenDaysAgo } }).lean();
 
   const byDay = new Map<string, number>();
   for (let i = 6; i >= 0; i--) {

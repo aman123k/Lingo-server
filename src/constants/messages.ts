@@ -1,6 +1,5 @@
 export const ERROR_MESSAGES = {
-  GOOGLE_AUTH_SERVER_ERROR:
-    "Server error during Google authentication. Please try again later.",
+  GOOGLE_AUTH_SERVER_ERROR: "Server error during Google authentication. Please try again later.",
   GOOGLE_TOKEN_INVALID: "Google sign-in could not be verified. Please try again.",
   GITHUB_TOKEN_INVALID: "GitHub sign-in could not be verified. Please try again.",
   GITHUB_NO_VERIFIED_EMAIL:
@@ -9,13 +8,10 @@ export const ERROR_MESSAGES = {
   EMAIL_TAKEN: "An account with this email already exists. Please log in instead.",
   USER_UNKNOWN_ERROR: "An unexpected error occurred while fetching user info.",
   USER_UNAUTHORIZED: "Unauthorized request. Please log in again.",
-  SURVEY_UPDATE_ERROR:
-    "An error occurred while updating survey data. Please try again.",
+  SURVEY_UPDATE_ERROR: "An error occurred while updating survey data. Please try again.",
   REGISTRATION_FAILED: "Registration failed. Please try again later.",
-  USER_CREATION_ERROR:
-    "An error occurred while creating your account. Please try again.",
-  USER_LOGIN_ERROR:
-    "An error occurred while logging in to your account. Please try again.",
+  USER_CREATION_ERROR: "An error occurred while creating your account. Please try again.",
+  USER_LOGIN_ERROR: "An error occurred while logging in to your account. Please try again.",
   USER_NOT_FOUND: "User doesn't exist. Please register",
   INVALID_CREDENTIALS: "Invalid email or password.",
   INVALID_EMAIL: "Please enter a valid email address.",
@@ -25,8 +21,7 @@ export const ERROR_MESSAGES = {
   PASSWORD_NOT_AVAILABLE:
     "Your account uses Google or GitHub sign-in, so it has no password to change.",
   AUTH_REQUEST_ERROR: "Too many attempts. Please try again in a few minutes.",
-  GITHUB_AUTH_SERVER_ERROR:
-    "Server error during Github authentication. Please try again later.",
+  GITHUB_AUTH_SERVER_ERROR: "Server error during Github authentication. Please try again later.",
   UNAUTHORIZED: "Unauthorized: No token provided",
   INVALID_TOKEN: "Your session has expired. Please log in again.",
   OTP_REQUEST_ERROR: "Too many reset requests. Please try again later.",
@@ -44,14 +39,11 @@ export const ERROR_MESSAGES = {
   DELETE_USER_ERROR: "Failed to delete user",
   UPDATE_USER_ERROR: "Failed to update user",
   CONVERSATION_NOT_FOUND: "Conversation not found",
-  TRANSLATION_LANGUAGE_MISSING:
-    "Please choose a translation language in Account → Settings first.",
+  TRANSLATION_LANGUAGE_MISSING: "Please choose a translation language in Account → Settings first.",
   CONTACT_REQUEST_ERROR: "Failed to submit support request. Please try again.",
-  CONTACT_EMAIL_ERROR:
-    "Your request was saved, but we couldn't send the confirmation email.",
+  CONTACT_EMAIL_ERROR: "Your request was saved, but we couldn't send the confirmation email.",
   SUPPORT_LIMIT: "You've sent several support requests. Please wait before sending another.",
-  CONTACT_REQUEST_MISSING_FIELDS:
-    "Subject and problem description are required.",
+  CONTACT_REQUEST_MISSING_FIELDS: "Subject and problem description are required.",
   PAYMENT_NOT_CONFIGURED: "Payments are not configured on the server.",
   PAYMENT_INVALID: "Payment verification failed.",
   PAYMENT_ORDER_UNKNOWN: "This payment order was not found or has expired.",
@@ -71,8 +63,7 @@ export const SUCCESS_MESSAGES = {
   SURVEY_COMPLETED_SUCCESS: "Survey completed successfully!",
   LOGIN_SUCCESS: "You have successfully logged in",
   USER_RETRIEVED: "User information retrieved successfully",
-  OTP_SENT_TO_MAIL:
-    "If an account exists for this email, a reset code has been sent.",
+  OTP_SENT_TO_MAIL: "If an account exists for this email, a reset code has been sent.",
   PASSWORD_RESET: "Password reset successfully.",
   INITIALBOTMESSAGE: "Chat history initialized with a welcome message.",
   OLDER_MESSAGE: "Chat history retrieved successfully.",
@@ -84,9 +75,7 @@ export const SUCCESS_MESSAGES = {
   DEBATES_RETRIEVED: "Debates retrieved successfully",
   ROLEPLAYS_RETRIEVED: "Roleplays retrieved successfully",
   TRANSLATION_COMPLETED: "Translation completed successfully.",
-  FEEDBACK_AND_CORRECTION_SUCCESS:
-    "Feedback and correction generated successfully",
-  CONTACT_REQUEST_SUCCESS:
-    "Support request submitted successfully. We'll get back to you soon!",
+  FEEDBACK_AND_CORRECTION_SUCCESS: "Feedback and correction generated successfully",
+  CONTACT_REQUEST_SUCCESS: "Support request submitted successfully. We'll get back to you soon!",
   VOICE_UPDATED: "Voice updated",
 };

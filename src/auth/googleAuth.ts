@@ -29,7 +29,9 @@ const googleAuth = async (req: Request, res: Response) => {
 
     if (!clientId) {
       console.error("GOOGLE_CLIENT_ID is not set on the server.");
-      return res.status(500).json({ status: false, message: ERROR_MESSAGES.GOOGLE_AUTH_SERVER_ERROR });
+      return res
+        .status(500)
+        .json({ status: false, message: ERROR_MESSAGES.GOOGLE_AUTH_SERVER_ERROR });
     }
     if (!token) {
       return res.status(401).json({ status: false, message: ERROR_MESSAGES.GOOGLE_TOKEN_INVALID });

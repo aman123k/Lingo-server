@@ -24,10 +24,10 @@ const syncDatabase = async () => {
     for (const item of travelsData) {
       const updated = await travelModel.findOneAndUpdate(
         { name: item.name },
-        { 
+        {
           description: item.description,
           imageUrl: item.imageUrl,
-          perspective: item.perspective
+          perspective: item.perspective,
         },
         { upsert: true, new: true }
       );

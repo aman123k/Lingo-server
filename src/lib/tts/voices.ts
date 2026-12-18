@@ -30,40 +30,320 @@ export interface VoiceOption {
  */
 export const VOICES: VoiceOption[] = [
   // ── US Female (af_) ──
-  { id: "af_heart", label: "Heart", gender: "female", accent: "US", description: "Warm, natural American English tutor", age: "adult", energy: "calm", warmth: "warm", grade: "A" },
-  { id: "af_bella", label: "Bella", gender: "female", accent: "US", description: "Expressive and friendly American voice", age: "young", energy: "energetic", warmth: "warm", grade: "A-" },
-  { id: "af_nicole", label: "Nicole", gender: "female", accent: "US", description: "Calm, clear studio-style American voice", age: "adult", energy: "calm", warmth: "crisp", grade: "B-" },
-  { id: "af_aoede", label: "Aoede", gender: "female", accent: "US", description: "Poised, melodic American female voice", age: "adult", energy: "calm", warmth: "warm", grade: "C+" },
-  { id: "af_kore", label: "Kore", gender: "female", accent: "US", description: "Clear, poised American female voice", age: "young", energy: "neutral", warmth: "crisp", grade: "C+" },
-  { id: "af_sarah", label: "Sarah", gender: "female", accent: "US", description: "Conversational and articulate American voice", age: "adult", energy: "neutral", warmth: "warm", grade: "C+" },
-  { id: "af_alloy", label: "Alloy", gender: "female", accent: "US", description: "Balanced, neutral American female voice", age: "adult", energy: "neutral", warmth: "neutral", grade: "C" },
-  { id: "af_nova", label: "Nova", gender: "female", accent: "US", description: "Bright, modern American female voice", age: "young", energy: "energetic", warmth: "crisp", grade: "C" },
-  { id: "af_sky", label: "Sky", gender: "female", accent: "US", description: "Bright, upbeat American voice", age: "young", energy: "energetic", warmth: "warm", grade: "C-" },
-  { id: "af_jessica", label: "Jessica", gender: "female", accent: "US", description: "Casual, direct American female voice", age: "young", energy: "neutral", warmth: "neutral", grade: "D" },
-  { id: "af_river", label: "River", gender: "female", accent: "US", description: "Soft, relaxed American female voice", age: "adult", energy: "calm", warmth: "warm", grade: "D" },
+  {
+    id: "af_heart",
+    label: "Heart",
+    gender: "female",
+    accent: "US",
+    description: "Warm, natural American English tutor",
+    age: "adult",
+    energy: "calm",
+    warmth: "warm",
+    grade: "A",
+  },
+  {
+    id: "af_bella",
+    label: "Bella",
+    gender: "female",
+    accent: "US",
+    description: "Expressive and friendly American voice",
+    age: "young",
+    energy: "energetic",
+    warmth: "warm",
+    grade: "A-",
+  },
+  {
+    id: "af_nicole",
+    label: "Nicole",
+    gender: "female",
+    accent: "US",
+    description: "Calm, clear studio-style American voice",
+    age: "adult",
+    energy: "calm",
+    warmth: "crisp",
+    grade: "B-",
+  },
+  {
+    id: "af_aoede",
+    label: "Aoede",
+    gender: "female",
+    accent: "US",
+    description: "Poised, melodic American female voice",
+    age: "adult",
+    energy: "calm",
+    warmth: "warm",
+    grade: "C+",
+  },
+  {
+    id: "af_kore",
+    label: "Kore",
+    gender: "female",
+    accent: "US",
+    description: "Clear, poised American female voice",
+    age: "young",
+    energy: "neutral",
+    warmth: "crisp",
+    grade: "C+",
+  },
+  {
+    id: "af_sarah",
+    label: "Sarah",
+    gender: "female",
+    accent: "US",
+    description: "Conversational and articulate American voice",
+    age: "adult",
+    energy: "neutral",
+    warmth: "warm",
+    grade: "C+",
+  },
+  {
+    id: "af_alloy",
+    label: "Alloy",
+    gender: "female",
+    accent: "US",
+    description: "Balanced, neutral American female voice",
+    age: "adult",
+    energy: "neutral",
+    warmth: "neutral",
+    grade: "C",
+  },
+  {
+    id: "af_nova",
+    label: "Nova",
+    gender: "female",
+    accent: "US",
+    description: "Bright, modern American female voice",
+    age: "young",
+    energy: "energetic",
+    warmth: "crisp",
+    grade: "C",
+  },
+  {
+    id: "af_sky",
+    label: "Sky",
+    gender: "female",
+    accent: "US",
+    description: "Bright, upbeat American voice",
+    age: "young",
+    energy: "energetic",
+    warmth: "warm",
+    grade: "C-",
+  },
+  {
+    id: "af_jessica",
+    label: "Jessica",
+    gender: "female",
+    accent: "US",
+    description: "Casual, direct American female voice",
+    age: "young",
+    energy: "neutral",
+    warmth: "neutral",
+    grade: "D",
+  },
+  {
+    id: "af_river",
+    label: "River",
+    gender: "female",
+    accent: "US",
+    description: "Soft, relaxed American female voice",
+    age: "adult",
+    energy: "calm",
+    warmth: "warm",
+    grade: "D",
+  },
 
   // ── US Male (am_) ──
-  { id: "am_michael", label: "Michael", gender: "male", accent: "US", description: "Confident, measured American male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "C+" },
-  { id: "am_fenrir", label: "Fenrir", gender: "male", accent: "US", description: "Rich, energetic American male voice", age: "adult", energy: "energetic", warmth: "crisp", grade: "C+" },
-  { id: "am_puck", label: "Puck", gender: "male", accent: "US", description: "Light, lively American male voice", age: "young", energy: "energetic", warmth: "warm", grade: "C+" },
-  { id: "am_echo", label: "Echo", gender: "male", accent: "US", description: "Steady, resonant American male voice", age: "adult", energy: "neutral", warmth: "neutral", grade: "D" },
-  { id: "am_eric", label: "Eric", gender: "male", accent: "US", description: "Clear, everyday American male voice", age: "adult", energy: "neutral", warmth: "warm", grade: "D" },
-  { id: "am_liam", label: "Liam", gender: "male", accent: "US", description: "Youthful, approachable American male voice", age: "young", energy: "energetic", warmth: "warm", grade: "D" },
-  { id: "am_onyx", label: "Onyx", gender: "male", accent: "US", description: "Deep, commanding American male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "D" },
-  { id: "am_santa", label: "Santa", gender: "male", accent: "US", description: "Jolly, warm, mature Santa voice", age: "mature", energy: "calm", warmth: "warm", grade: "D-" },
-  { id: "am_adam", label: "Adam", gender: "male", accent: "US", description: "Deep, steady American male voice", age: "mature", energy: "calm", warmth: "neutral", grade: "F+" },
+  {
+    id: "am_michael",
+    label: "Michael",
+    gender: "male",
+    accent: "US",
+    description: "Confident, measured American male voice",
+    age: "mature",
+    energy: "calm",
+    warmth: "crisp",
+    grade: "C+",
+  },
+  {
+    id: "am_fenrir",
+    label: "Fenrir",
+    gender: "male",
+    accent: "US",
+    description: "Rich, energetic American male voice",
+    age: "adult",
+    energy: "energetic",
+    warmth: "crisp",
+    grade: "C+",
+  },
+  {
+    id: "am_puck",
+    label: "Puck",
+    gender: "male",
+    accent: "US",
+    description: "Light, lively American male voice",
+    age: "young",
+    energy: "energetic",
+    warmth: "warm",
+    grade: "C+",
+  },
+  {
+    id: "am_echo",
+    label: "Echo",
+    gender: "male",
+    accent: "US",
+    description: "Steady, resonant American male voice",
+    age: "adult",
+    energy: "neutral",
+    warmth: "neutral",
+    grade: "D",
+  },
+  {
+    id: "am_eric",
+    label: "Eric",
+    gender: "male",
+    accent: "US",
+    description: "Clear, everyday American male voice",
+    age: "adult",
+    energy: "neutral",
+    warmth: "warm",
+    grade: "D",
+  },
+  {
+    id: "am_liam",
+    label: "Liam",
+    gender: "male",
+    accent: "US",
+    description: "Youthful, approachable American male voice",
+    age: "young",
+    energy: "energetic",
+    warmth: "warm",
+    grade: "D",
+  },
+  {
+    id: "am_onyx",
+    label: "Onyx",
+    gender: "male",
+    accent: "US",
+    description: "Deep, commanding American male voice",
+    age: "mature",
+    energy: "calm",
+    warmth: "crisp",
+    grade: "D",
+  },
+  {
+    id: "am_santa",
+    label: "Santa",
+    gender: "male",
+    accent: "US",
+    description: "Jolly, warm, mature Santa voice",
+    age: "mature",
+    energy: "calm",
+    warmth: "warm",
+    grade: "D-",
+  },
+  {
+    id: "am_adam",
+    label: "Adam",
+    gender: "male",
+    accent: "US",
+    description: "Deep, steady American male voice",
+    age: "mature",
+    energy: "calm",
+    warmth: "neutral",
+    grade: "F+",
+  },
 
   // ── UK Female (bf_) ──
-  { id: "bf_emma", label: "Emma", gender: "female", accent: "UK", description: "Crisp, welcoming British female voice", age: "adult", energy: "neutral", warmth: "crisp", grade: "B-" },
-  { id: "bf_isabella", label: "Isabella", gender: "female", accent: "UK", description: "Polished, gentle British female voice", age: "adult", energy: "calm", warmth: "warm", grade: "C" },
-  { id: "bf_alice", label: "Alice", gender: "female", accent: "UK", description: "Bright, articulate British female voice", age: "young", energy: "neutral", warmth: "crisp", grade: "D" },
-  { id: "bf_lily", label: "Lily", gender: "female", accent: "UK", description: "Soft, friendly British female voice", age: "young", energy: "calm", warmth: "warm", grade: "D" },
+  {
+    id: "bf_emma",
+    label: "Emma",
+    gender: "female",
+    accent: "UK",
+    description: "Crisp, welcoming British female voice",
+    age: "adult",
+    energy: "neutral",
+    warmth: "crisp",
+    grade: "B-",
+  },
+  {
+    id: "bf_isabella",
+    label: "Isabella",
+    gender: "female",
+    accent: "UK",
+    description: "Polished, gentle British female voice",
+    age: "adult",
+    energy: "calm",
+    warmth: "warm",
+    grade: "C",
+  },
+  {
+    id: "bf_alice",
+    label: "Alice",
+    gender: "female",
+    accent: "UK",
+    description: "Bright, articulate British female voice",
+    age: "young",
+    energy: "neutral",
+    warmth: "crisp",
+    grade: "D",
+  },
+  {
+    id: "bf_lily",
+    label: "Lily",
+    gender: "female",
+    accent: "UK",
+    description: "Soft, friendly British female voice",
+    age: "young",
+    energy: "calm",
+    warmth: "warm",
+    grade: "D",
+  },
 
   // ── UK Male (bm_) ──
-  { id: "bm_george", label: "George", gender: "male", accent: "UK", description: "Classic, articulate British male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "C" },
-  { id: "bm_fable", label: "Fable", gender: "male", accent: "UK", description: "Dramatic, resonant British male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "C" },
-  { id: "bm_lewis", label: "Lewis", gender: "male", accent: "UK", description: "Relaxed, friendly British male voice", age: "adult", energy: "neutral", warmth: "warm", grade: "D+" },
-  { id: "bm_daniel", label: "Daniel", gender: "male", accent: "UK", description: "Crisp, formal British male voice", age: "adult", energy: "neutral", warmth: "crisp", grade: "D" },
+  {
+    id: "bm_george",
+    label: "George",
+    gender: "male",
+    accent: "UK",
+    description: "Classic, articulate British male voice",
+    age: "mature",
+    energy: "calm",
+    warmth: "crisp",
+    grade: "C",
+  },
+  {
+    id: "bm_fable",
+    label: "Fable",
+    gender: "male",
+    accent: "UK",
+    description: "Dramatic, resonant British male voice",
+    age: "mature",
+    energy: "calm",
+    warmth: "crisp",
+    grade: "C",
+  },
+  {
+    id: "bm_lewis",
+    label: "Lewis",
+    gender: "male",
+    accent: "UK",
+    description: "Relaxed, friendly British male voice",
+    age: "adult",
+    energy: "neutral",
+    warmth: "warm",
+    grade: "D+",
+  },
+  {
+    id: "bm_daniel",
+    label: "Daniel",
+    gender: "male",
+    accent: "UK",
+    description: "Crisp, formal British male voice",
+    age: "adult",
+    energy: "neutral",
+    warmth: "crisp",
+    grade: "D",
+  },
 ];
 
 export type VoiceId = (typeof VOICES)[number]["id"];
@@ -85,8 +365,7 @@ export const SPEEDS = [0.8, 0.9, 1.0, 1.1, 1.2] as const;
 
 const VOICE_MAP = new Map<string, VoiceOption>(VOICES.map((v) => [v.id, v]));
 
-export const isVoiceId = (x: unknown): x is VoiceId =>
-  typeof x === "string" && VOICE_MAP.has(x);
+export const isVoiceId = (x: unknown): x is VoiceId => typeof x === "string" && VOICE_MAP.has(x);
 
 export const isValidSpeed = (x: unknown): x is (typeof SPEEDS)[number] =>
   typeof x === "number" && (SPEEDS as readonly number[]).includes(x);
@@ -94,9 +373,7 @@ export const isValidSpeed = (x: unknown): x is (typeof SPEEDS)[number] =>
 export const clampPersonaSpeed = (speed: number): number =>
   Math.round(Math.max(0.85, Math.min(1.15, speed)) * 100) / 100;
 
-export const getVoiceGender = (
-  voiceId: string
-): "male" | "female" | null => {
+export const getVoiceGender = (voiceId: string): "male" | "female" | null => {
   const fromCatalog = VOICE_MAP.get(voiceId);
   if (fromCatalog) return fromCatalog.gender;
   if (voiceId.startsWith("am_") || voiceId.startsWith("bm_")) return "male";
@@ -356,54 +633,31 @@ export interface PersonaLookupResult {
   personaData: PersonaInput | null;
 }
 
-const fetchPersona = async (
-  message: VoiceMessage
-): Promise<PersonaLookupResult> => {
+const fetchPersona = async (message: VoiceMessage): Promise<PersonaLookupResult> => {
   const mode = message.conversationMode;
   let doc: Record<string, any> | null = null;
   const fields =
     "name role speakingStyle personalityTraits backstory description perspective voice voiceProfile gender";
 
   if (mode === "character" && message.characterId) {
-    doc = await characterModel
-      .findById(message.characterId)
-      .select(fields)
-      .lean();
+    doc = await characterModel.findById(message.characterId).select(fields).lean();
   } else if (mode === "roleplay") {
     if (message.roleplayId) {
-      doc = await roleplayModel
-        .findById(message.roleplayId)
-        .select(fields)
-        .lean();
+      doc = await roleplayModel.findById(message.roleplayId).select(fields).lean();
     } else if (message.scenario) {
-      doc = await roleplayModel
-        .findOne({ name: message.scenario })
-        .select(fields)
-        .lean();
+      doc = await roleplayModel.findOne({ name: message.scenario }).select(fields).lean();
     }
   } else if (mode === "debate") {
     if (message.debateId) {
-      doc = await debateModel
-        .findById(message.debateId)
-        .select(fields)
-        .lean();
+      doc = await debateModel.findById(message.debateId).select(fields).lean();
     } else if (message.topic) {
-      doc = await debateModel
-        .findOne({ name: message.topic })
-        .select(fields)
-        .lean();
+      doc = await debateModel.findOne({ name: message.topic }).select(fields).lean();
     }
   } else if (mode === "travel") {
     if (message.travelId) {
-      doc = await travelModel
-        .findById(message.travelId)
-        .select(fields)
-        .lean();
+      doc = await travelModel.findById(message.travelId).select(fields).lean();
     } else if (message.scenario) {
-      doc = await travelModel
-        .findOne({ name: message.scenario })
-        .select(fields)
-        .lean();
+      doc = await travelModel.findOne({ name: message.scenario }).select(fields).lean();
     }
   }
 
@@ -411,9 +665,7 @@ const fetchPersona = async (
   const voice = rawVoice && isVoiceId(rawVoice) ? rawVoice : null;
   const rawSpeed = doc?.voiceProfile?.speed;
   const speed =
-    typeof rawSpeed === "number" && Number.isFinite(rawSpeed)
-      ? clampPersonaSpeed(rawSpeed)
-      : null;
+    typeof rawSpeed === "number" && Number.isFinite(rawSpeed) ? clampPersonaSpeed(rawSpeed) : null;
   const gender = (doc?.gender as PersonaGender | undefined) ?? null;
 
   return {
@@ -451,9 +703,7 @@ const lookupPersona = (
 
 const defaultSpeed = (): number => {
   const parsed = Number(process.env.TTS_SPEED ?? "1.0");
-  return Number.isFinite(parsed) && parsed > 0
-    ? clampPersonaSpeed(parsed)
-    : 1.0;
+  return Number.isFinite(parsed) && parsed > 0 ? clampPersonaSpeed(parsed) : 1.0;
 };
 
 /**
@@ -473,8 +723,7 @@ export const resolveVoice = async (
   const isPaid = plan === "gold" || plan === "platinum";
   const prefs = user?.voicePreferences;
 
-  const customTutorVoice =
-    isPaid && isVoiceId(prefs?.tutorVoice) ? prefs.tutorVoice : null;
+  const customTutorVoice = isPaid && isVoiceId(prefs?.tutorVoice) ? prefs.tutorVoice : null;
 
   let voice: VoiceId;
   if (isPaid) {
@@ -521,7 +770,7 @@ export const resolveVoice = async (
   const speed =
     isPaid && isValidSpeed(prefs?.speed)
       ? clampPersonaSpeed(prefs.speed)
-      : persona.speed ?? defaultSpeed();
+      : (persona.speed ?? defaultSpeed());
 
   return { voice, speed, gender: persona.gender };
 };

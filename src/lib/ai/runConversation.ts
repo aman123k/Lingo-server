@@ -1,7 +1,13 @@
 import { Request, Response } from "express";
 import { conversationModel, ConversationMode } from "../../model/conversationModel";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
-import { buildContents, generate, generateStream, getLastConversations, AIMsg } from "./genaiClient";
+import {
+  buildContents,
+  generate,
+  generateStream,
+  getLastConversations,
+  AIMsg,
+} from "./genaiClient";
 import { DAILY_LIMITS, effectivePlan, MODE_LABELS } from "../plans";
 import { cleanSessionId } from "../validate";
 import { SafeUser } from "../userCache";
@@ -119,7 +125,12 @@ export const runConversation = async (req: Request, res: Response, options: RunO
 
     const [userMsg, modelMsg] = await Promise.all([
       conversationModel.create({ ...base, role: "user", content, timestamp: userTimestamp }),
-      conversationModel.create({ ...base, role: "model", content: replyText, timestamp: modelTimestamp }),
+      conversationModel.create({
+        ...base,
+        role: "model",
+        content: replyText,
+        timestamp: modelTimestamp,
+      }),
     ]);
 
     const [{ voice, speed }, xp] = await Promise.all([
@@ -180,7 +191,9 @@ export const runConversation = async (req: Request, res: Response, options: RunO
 
       if (aborted || !fullReply.trim()) {
         if (!aborted && !res.writableEnded) {
-          res.write(`event: error\ndata: ${JSON.stringify({ message: ERROR_MESSAGES.AI_BUSY })}\n\n`);
+          res.write(
+            `event: error\ndata: ${JSON.stringify({ message: ERROR_MESSAGES.AI_BUSY })}\n\n`
+          );
           res.end();
         }
         return;

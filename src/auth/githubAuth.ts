@@ -70,7 +70,9 @@ const GitHubAuth = async (req: Request, res: Response) => {
     const email = normalizeEmail(primary?.email);
 
     if (!email) {
-      return res.status(400).json({ status: false, message: ERROR_MESSAGES.GITHUB_NO_VERIFIED_EMAIL });
+      return res
+        .status(400)
+        .json({ status: false, message: ERROR_MESSAGES.GITHUB_NO_VERIFIED_EMAIL });
     }
 
     return await oauthSignIn(req, res, "GITHUB", email, profile.name || profile.login || "");

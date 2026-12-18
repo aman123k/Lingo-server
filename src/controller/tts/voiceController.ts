@@ -2,12 +2,7 @@ import { Request, Response } from "express";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
 import { effectivePlan } from "../../lib/plans";
 import { synthesize } from "../../lib/tts/kokoro";
-import {
-  DEFAULT_VOICE,
-  isValidSpeed,
-  isVoiceId,
-  VOICES,
-} from "../../lib/tts/voices";
+import { DEFAULT_VOICE, isValidSpeed, isVoiceId, VOICES } from "../../lib/tts/voices";
 import { invalidateUserCache } from "../../lib/userCache";
 import { userModel } from "../../model/userModel";
 
@@ -83,11 +78,7 @@ export const updateUserVoice = async (req: Request, res: Response) => {
 
   try {
     const updated = await userModel
-      .findByIdAndUpdate(
-        req.user._id,
-        { $set: updates },
-        { new: true }
-      )
+      .findByIdAndUpdate(req.user._id, { $set: updates }, { new: true })
       .select("voicePreferences")
       .lean();
 

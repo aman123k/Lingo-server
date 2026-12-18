@@ -25,7 +25,11 @@ Rules:
 `;
 
 const normalise = (s: string) =>
-  s.trim().toLowerCase().replace(/[.,/#!$%^&*;:{}=\-_`~()?'"]/g, "").replace(/\s+/g, " ");
+  s
+    .trim()
+    .toLowerCase()
+    .replace(/[.,/#!$%^&*;:{}=\-_`~()?'"]/g, "")
+    .replace(/\s+/g, " ");
 
 /** True when a stored correction actually changes the learner's text (i.e. there was a mistake). */
 export const isCorrectionNeeded = (original: string, correction?: string | null) => {

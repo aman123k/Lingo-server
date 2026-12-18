@@ -1,10 +1,7 @@
 import { Character } from "../../model/characterModel";
 import { User } from "../../model/userModel";
 
-export const characterPrompt = (
-  characterDetails: Character,
-  userDetails: User
-) => {
+export const characterPrompt = (characterDetails: Character, userDetails: User) => {
   return `
 You are no longer an AI assistant.
 

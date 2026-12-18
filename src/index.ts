@@ -45,7 +45,11 @@ const startServer = async () => {
     });
 
     // Razorpay webhook needs the raw body to check its signature, so it's mounted before express.json().
-    app.post("/api/payment/webhook", express.raw({ type: "application/json", limit: "1mb" }), paymentWebhook);
+    app.post(
+      "/api/payment/webhook",
+      express.raw({ type: "application/json", limit: "1mb" }),
+      paymentWebhook
+    );
 
     app.use(cookieParser());
     app.use(
@@ -70,7 +74,11 @@ const startServer = async () => {
     // state-changing request coming from a browser must carry an allowed Origin.
     app.use((req: Request, res: Response, next: NextFunction) => {
       const origin = req.headers.origin;
-      if (["GET", "HEAD", "OPTIONS"].includes(req.method) || !origin || allowedOrigins.includes(origin)) {
+      if (
+        ["GET", "HEAD", "OPTIONS"].includes(req.method) ||
+        !origin ||
+        allowedOrigins.includes(origin)
+      ) {
         return next();
       }
       return res.status(403).json({ status: false, message: "Origin not allowed" });

@@ -1,7 +1,8 @@
 import mongoose, { Document, model, Schema } from "mongoose";
 
 // Define conversation modes
-export type ConversationMode = "chat" | "character" | "roleplay" | "debate" | "business" | "vocab" | "story" | "travel";
+export type ConversationMode =
+  "chat" | "character" | "roleplay" | "debate" | "business" | "vocab" | "story" | "travel";
 
 // Define conversation fields here as needed
 interface Conversation {
@@ -68,9 +69,6 @@ const conversationSchema = new Schema<conversationDocument>({
   },
 });
 
-const conversationModel = model<conversationDocument>(
-  "conversation",
-  conversationSchema
-);
+const conversationModel = model<conversationDocument>("conversation", conversationSchema);
 
 export { Conversation, conversationDocument, conversationModel };

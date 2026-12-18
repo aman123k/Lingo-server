@@ -32,10 +32,16 @@ export const inferPersonaGender = (doc: {
   const malePronouns = (narrative.match(/\b(he|him|his|himself)\b/gi) || []).length;
   const femalePronouns = (narrative.match(/\b(she|her|hers|herself)\b/gi) || []).length;
   if (malePronouns > femalePronouns && malePronouns > 0) {
-    return { gender: "male", reason: `pronouns (${malePronouns} male vs ${femalePronouns} female)` };
+    return {
+      gender: "male",
+      reason: `pronouns (${malePronouns} male vs ${femalePronouns} female)`,
+    };
   }
   if (femalePronouns > malePronouns && femalePronouns > 0) {
-    return { gender: "female", reason: `pronouns (${femalePronouns} female vs ${malePronouns} male)` };
+    return {
+      gender: "female",
+      reason: `pronouns (${femalePronouns} female vs ${malePronouns} male)`,
+    };
   }
 
   // 2. Titles / gendered role words
@@ -137,8 +143,7 @@ const auditCollection = async (
 };
 
 const run = async () => {
-  const dbUrl =
-    process.env.DATABASE_URL || "mongodb://localhost:27017/englishTutor";
+  const dbUrl = process.env.DATABASE_URL || "mongodb://localhost:27017/englishTutor";
   await mongoose.connect(dbUrl);
 
   const results = [

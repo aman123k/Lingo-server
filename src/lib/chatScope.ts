@@ -28,7 +28,10 @@ export const parseMode = (value: unknown): ConversationMode | null => {
  * Builds the filter that scopes a conversation (which character / debate / roleplay / travel).
  * Only plain strings are accepted, so query operators like ?topic[$ne]=x can't be injected.
  */
-export const scopeFilter = (query: Record<string, unknown>, options: { includeText?: boolean } = {}) => {
+export const scopeFilter = (
+  query: Record<string, unknown>,
+  options: { includeText?: boolean } = {}
+) => {
   const filter: Record<string, unknown> = {};
   for (const field of ID_FIELDS) {
     const value = query[field];

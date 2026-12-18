@@ -1,7 +1,11 @@
 import { Request, Response } from "express";
 import { conversationModel } from "../../model/conversationModel";
 import { generate } from "../../lib/ai/genaiClient";
-import { feedbackPrompt, isCorrectionNeeded, NO_CORRECTION } from "../../lib/prompts/feedbackPrompt";
+import {
+  feedbackPrompt,
+  isCorrectionNeeded,
+  NO_CORRECTION,
+} from "../../lib/prompts/feedbackPrompt";
 import { wrapForTranslation } from "../../lib/prompts/generateTranslate";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
 import { isObjectId } from "../../lib/validate";
@@ -39,13 +43,19 @@ const getFeedback = async (req: Request, res: Response) => {
     if (!conversation.correction) {
       let text: string;
       try {
-        text = await generate(wrapForTranslation(conversation.content), feedbackPrompt(), "utility");
+        text = await generate(
+          wrapForTranslation(conversation.content),
+          feedbackPrompt(),
+          "utility"
+        );
       } catch (err) {
         console.error("Feedback generation failed:", err);
         return res.status(503).json({ status: false, message: ERROR_MESSAGES.AI_BUSY });
       }
 
-      const corrected = text.match(/Corrected sentence:\s*([\s\S]*?)(?=\n\s*Feedback:|$)/i)?.[1]?.trim();
+      const corrected = text
+        .match(/Corrected sentence:\s*([\s\S]*?)(?=\n\s*Feedback:|$)/i)?.[1]
+        ?.trim();
       const feedback = text.match(/Feedback:\s*([\s\S]*)/i)?.[1]?.trim();
 
       conversation.correction = corrected || NO_CORRECTION;

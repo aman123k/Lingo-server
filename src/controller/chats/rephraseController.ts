@@ -113,8 +113,7 @@ export const rephraseTts = async (req: Request, res: Response) => {
       .select("betterVersion")
       .lean();
 
-    const text =
-      message?.betterVersion?.[variant as "natural" | "casual" | "formal"];
+    const text = message?.betterVersion?.[variant as "natural" | "casual" | "formal"];
     if (!message || !text) {
       return res.status(404).json({
         status: false,
@@ -122,10 +121,9 @@ export const rephraseTts = async (req: Request, res: Response) => {
       });
     }
 
-    const tutorVoice =
-      isVoiceId(user.voicePreferences?.tutorVoice)
-        ? user.voicePreferences!.tutorVoice
-        : DEFAULT_VOICE;
+    const tutorVoice = isVoiceId(user.voicePreferences?.tutorVoice)
+      ? user.voicePreferences!.tutorVoice
+      : DEFAULT_VOICE;
 
     const wavBuffer = await synthesize(text, { voice: tutorVoice, speed: 1.0 });
 

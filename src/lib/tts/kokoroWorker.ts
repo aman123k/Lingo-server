@@ -80,13 +80,26 @@ const getWorker = (): Worker => {
     resourceLimits: { maxOldGenerationSizeMb: 1024 },
   });
 
-  w.on("message", (msg: { id: number; ok: boolean; audio?: Float32Array; sampleRate?: number; error?: string }) => {
-    const job = pending.get(msg.id);
-    if (!job) return;
-    pending.delete(msg.id);
-    if (msg.ok) job.resolve({ audio: msg.audio ?? new Float32Array(0), sampleRate: msg.sampleRate ?? 24000 });
-    else job.reject(new Error(msg.error || "Kokoro worker failed"));
-  });
+  w.on(
+    "message",
+    (msg: {
+      id: number;
+      ok: boolean;
+      audio?: Float32Array;
+      sampleRate?: number;
+      error?: string;
+    }) => {
+      const job = pending.get(msg.id);
+      if (!job) return;
+      pending.delete(msg.id);
+      if (msg.ok)
+        job.resolve({
+          audio: msg.audio ?? new Float32Array(0),
+          sampleRate: msg.sampleRate ?? 24000,
+        });
+      else job.reject(new Error(msg.error || "Kokoro worker failed"));
+    }
+  );
 
   // If the worker dies, fail in-flight jobs; the next request starts a fresh worker.
   const reset = (err: Error) => {

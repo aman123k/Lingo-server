@@ -120,11 +120,7 @@ export const getWordOfDay = async (req: Request, res: Response) => {
     const today = formatDateInTimezone(new Date(), tz);
 
     const doc = await ensureWordOfDay(today);
-    const translation = await getTranslation(
-      today,
-      doc,
-      user.translationLanguage || ""
-    );
+    const translation = await getTranslation(today, doc, user.translationLanguage || "");
 
     return res.status(200).json({
       status: true,
