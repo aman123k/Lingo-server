@@ -2,41 +2,36 @@ import { config } from "dotenv";
 config();
 
 import mongoose from "mongoose";
-import { characterModel } from "../src/model/characterModel";
-import { roleplayModel } from "../src/model/roleplayModel";
-import { debateModel } from "../src/model/debateModel";
-import { travelModel } from "../src/model/travelModel";
-import {
-  PersonaGender,
-  pickVoiceForPersona,
-} from "../src/lib/tts/voices";
+import { characterModel } from "../src/modules/characters/character.model";
+import { roleplayModel } from "../src/modules/roleplays/roleplay.model";
+import { debateModel } from "../src/modules/debates/debate.model";
+import { travelModel } from "../src/modules/travels/travel.model";
+import { PersonaGender, pickVoiceForPersona } from "../src/modules/tts/voices";
 import { inferPersonaGender } from "./auditVoices";
 
 const isDryRun = process.argv.includes("--dry-run");
 
-const ROLEPLAY_PERSONAS: Record<
-  string,
-  { aiName: string; aiRole: string; gender: PersonaGender }
-> = {
-  "Booking a Taxi": { aiName: "Raj", aiRole: "taxi driver", gender: "male" },
-  "Booking a Hotel": { aiName: "Emma", aiRole: "hotel receptionist", gender: "female" },
-  "Grocery Shopping": { aiName: "Carlos", aiRole: "grocery clerk", gender: "male" },
-  "Visiting a Library": { aiName: "Clara", aiRole: "librarian", gender: "female" },
-  "Attending a Cooking Class": { aiName: "Marco", aiRole: "chef instructor", gender: "male" },
-  "Exploring a Market": { aiName: "Maya", aiRole: "market vendor", gender: "female" },
-  "Visiting a Café": { aiName: "Liam", aiRole: "barista", gender: "male" },
-  "Going to a Park": { aiName: "Sophie", aiRole: "park regular", gender: "female" },
-  "Attending a Festival": { aiName: "Noah", aiRole: "festival organizer", gender: "male" },
-  "Visiting a Hair Salon": { aiName: "Chloe", aiRole: "hair stylist", gender: "female" },
-  "Ordering Flowers": { aiName: "Oliver", aiRole: "florist", gender: "male" },
-  "Ordering a Birthday Cake": { aiName: "Hannah", aiRole: "bakery owner", gender: "female" },
-  "Visiting an Art Gallery": { aiName: "Julian", aiRole: "gallery curator", gender: "male" },
-  "Going on a Hiking Adventure": { aiName: "Elena", aiRole: "trail guide", gender: "female" },
-  "Attending a Concert": { aiName: "Marcus", aiRole: "concert usher", gender: "male" },
-  "Starlit Evening Date": { aiName: "Alex", aiRole: "dinner companion", gender: "neutral" },
-  "Romantic Café Encounter": { aiName: "Sam", aiRole: "café companion", gender: "neutral" },
-  "Sunset Beach Walk": { aiName: "Jordan", aiRole: "walking companion", gender: "neutral" },
-};
+const ROLEPLAY_PERSONAS: Record<string, { aiName: string; aiRole: string; gender: PersonaGender }> =
+  {
+    "Booking a Taxi": { aiName: "Raj", aiRole: "taxi driver", gender: "male" },
+    "Booking a Hotel": { aiName: "Emma", aiRole: "hotel receptionist", gender: "female" },
+    "Grocery Shopping": { aiName: "Carlos", aiRole: "grocery clerk", gender: "male" },
+    "Visiting a Library": { aiName: "Clara", aiRole: "librarian", gender: "female" },
+    "Attending a Cooking Class": { aiName: "Marco", aiRole: "chef instructor", gender: "male" },
+    "Exploring a Market": { aiName: "Maya", aiRole: "market vendor", gender: "female" },
+    "Visiting a Café": { aiName: "Liam", aiRole: "barista", gender: "male" },
+    "Going to a Park": { aiName: "Sophie", aiRole: "park regular", gender: "female" },
+    "Attending a Festival": { aiName: "Noah", aiRole: "festival organizer", gender: "male" },
+    "Visiting a Hair Salon": { aiName: "Chloe", aiRole: "hair stylist", gender: "female" },
+    "Ordering Flowers": { aiName: "Oliver", aiRole: "florist", gender: "male" },
+    "Ordering a Birthday Cake": { aiName: "Hannah", aiRole: "bakery owner", gender: "female" },
+    "Visiting an Art Gallery": { aiName: "Julian", aiRole: "gallery curator", gender: "male" },
+    "Going on a Hiking Adventure": { aiName: "Elena", aiRole: "trail guide", gender: "female" },
+    "Attending a Concert": { aiName: "Marcus", aiRole: "concert usher", gender: "male" },
+    "Starlit Evening Date": { aiName: "Alex", aiRole: "dinner companion", gender: "neutral" },
+    "Romantic Café Encounter": { aiName: "Sam", aiRole: "café companion", gender: "neutral" },
+    "Sunset Beach Walk": { aiName: "Jordan", aiRole: "walking companion", gender: "neutral" },
+  };
 
 const DEBATE_OPPONENTS: Array<{ aiName: string; gender: "male" | "female" }> = [
   { aiName: "Michael", gender: "male" },
@@ -125,11 +120,7 @@ const assignForCollection = async (
       continue;
     }
 
-    const { gender, aiName, aiRole, reason: genderReason } = resolvePersonaFields(
-      label,
-      doc,
-      i
-    );
+    const { gender, aiName, aiRole, reason: genderReason } = resolvePersonaFields(label, doc, i);
     if (!gender) {
       manualReview.push({
         collection: label,
@@ -186,8 +177,7 @@ const assignForCollection = async (
 };
 
 const run = async () => {
-  const dbUrl =
-    process.env.DATABASE_URL || "mongodb://localhost:27017/englishTutor";
+  const dbUrl = process.env.DATABASE_URL || "mongodb://localhost:27017/englishTutor";
   await mongoose.connect(dbUrl);
 
   const roundRobin = new Map<string, number>();

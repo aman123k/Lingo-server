@@ -64,74 +64,74 @@
 
 ### 🔐 Authentication
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/register` | Register new user account | No | Yes (authLimiter) |
-| `POST` | `/api/login` | Authenticate user with password | No | Yes (authLimiter) |
-| `POST` | `/api/googleAuth` | Authenticate / register via Google OAuth | No | No |
-| `POST` | `/api/githubAuth` | Authenticate / register via GitHub OAuth | No | No |
-| `POST` | `/api/logoutUser` | Clear HTTP-only auth cookie and logout | Yes | No |
+| Method | Endpoint          | Description                              | Auth Required | Rate Limited      |
+| :----- | :---------------- | :--------------------------------------- | :------------ | :---------------- |
+| `POST` | `/api/register`   | Register new user account                | No            | Yes (authLimiter) |
+| `POST` | `/api/login`      | Authenticate user with password          | No            | Yes (authLimiter) |
+| `POST` | `/api/googleAuth` | Authenticate / register via Google OAuth | No            | No                |
+| `POST` | `/api/githubAuth` | Authenticate / register via GitHub OAuth | No            | No                |
+| `POST` | `/api/logoutUser` | Clear HTTP-only auth cookie and logout   | Yes           | No                |
 
 ### 👤 User Profile & Survey
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/userInformation` | Retrieve current user profile and stats | Yes | No |
-| `POST` | `/api/survey` | Save or update user onboarding survey answers | Yes | No |
-| `POST` | `/api/updateUserInfo` | Update account details (name, avatar, etc.) | Yes | No |
-| `DELETE` | `/api/deleteUser` | Permanently delete user account and associated data | Yes | No |
+| Method   | Endpoint               | Description                                         | Auth Required | Rate Limited |
+| :------- | :--------------------- | :-------------------------------------------------- | :------------ | :----------- |
+| `GET`    | `/api/userInformation` | Retrieve current user profile and stats             | Yes           | No           |
+| `POST`   | `/api/survey`          | Save or update user onboarding survey answers       | Yes           | No           |
+| `POST`   | `/api/updateUserInfo`  | Update account details (name, avatar, etc.)         | Yes           | No           |
+| `DELETE` | `/api/deleteUser`      | Permanently delete user account and associated data | Yes           | No           |
 
 ### 💳 Payments & Subscriptions
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/subscribe` | Update user subscription tier status | Yes | No |
-| `POST` | `/api/payment/order` | Create a new Razorpay payment order | Yes | No |
-| `POST` | `/api/payment/verify` | Verify Razorpay payment signature & confirm | Yes | No |
+| Method | Endpoint              | Description                                 | Auth Required | Rate Limited |
+| :----- | :-------------------- | :------------------------------------------ | :------------ | :----------- |
+| `POST` | `/api/subscribe`      | Update user subscription tier status        | Yes           | No           |
+| `POST` | `/api/payment/order`  | Create a new Razorpay payment order         | Yes           | No           |
+| `POST` | `/api/payment/verify` | Verify Razorpay payment signature & confirm | Yes           | No           |
 
 ### 🔑 Password Reset & OTP
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/forgot-password` | Generate & send OTP to user email via Resend | No | Yes (otpLimiter) |
-| `POST` | `/api/verify-otp` | Verify OTP code from Redis and update password | No | No |
+| Method | Endpoint               | Description                                    | Auth Required | Rate Limited     |
+| :----- | :--------------------- | :--------------------------------------------- | :------------ | :--------------- |
+| `POST` | `/api/forgot-password` | Generate & send OTP to user email via Resend   | No            | Yes (otpLimiter) |
+| `POST` | `/api/verify-otp`      | Verify OTP code from Redis and update password | No            | No               |
 
 ### 🤖 AI Services & Learning Modes
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/chatService` | Send message to AI tutor Jennifer | Yes | Yes (chatLimiter) |
-| `POST` | `/api/characterService` | Chat with selected character personality | Yes | Yes (chatLimiter) |
-| `POST` | `/api/debateService` | Chat with AI debate opponent | Yes | Yes (chatLimiter) |
-| `POST` | `/api/roleplayService` | Participate in roleplay scenarios | Yes | Yes (chatLimiter) |
-| `POST` | `/api/travelsService` | Practice travel English scenario dialogues | Yes | Yes (chatLimiter) |
-| `POST` | `/api/learningModeService` | Generic service for extra learning modes | Yes | Yes (chatLimiter) |
-| `POST` | `/api/translate` | Translate text into user's target language | Yes | Yes (chatLimiter) |
-| `POST` | `/api/get-feedback` | Request grammar correction and explanations | Yes | Yes (chatLimiter) |
+| Method | Endpoint                   | Description                                 | Auth Required | Rate Limited      |
+| :----- | :------------------------- | :------------------------------------------ | :------------ | :---------------- |
+| `POST` | `/api/chatService`         | Send message to AI tutor Jennifer           | Yes           | Yes (chatLimiter) |
+| `POST` | `/api/characterService`    | Chat with selected character personality    | Yes           | Yes (chatLimiter) |
+| `POST` | `/api/debateService`       | Chat with AI debate opponent                | Yes           | Yes (chatLimiter) |
+| `POST` | `/api/roleplayService`     | Participate in roleplay scenarios           | Yes           | Yes (chatLimiter) |
+| `POST` | `/api/travelsService`      | Practice travel English scenario dialogues  | Yes           | Yes (chatLimiter) |
+| `POST` | `/api/learningModeService` | Generic service for extra learning modes    | Yes           | Yes (chatLimiter) |
+| `POST` | `/api/translate`           | Translate text into user's target language  | Yes           | Yes (chatLimiter) |
+| `POST` | `/api/get-feedback`        | Request grammar correction and explanations | Yes           | Yes (chatLimiter) |
 
 ### 📚 Data & Catalogs
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/allCharacter` | List all available character profiles | Yes | No |
-| `GET` | `/api/allDebates` | List all available debate topics | Yes | No |
-| `GET` | `/api/allRoleplays` | List all available roleplay scenarios | Yes | No |
-| `GET` | `/api/allTravels` | List all available travel scenarios | Yes | No |
+| Method | Endpoint            | Description                           | Auth Required | Rate Limited |
+| :----- | :------------------ | :------------------------------------ | :------------ | :----------- |
+| `GET`  | `/api/allCharacter` | List all available character profiles | Yes           | No           |
+| `GET`  | `/api/allDebates`   | List all available debate topics      | Yes           | No           |
+| `GET`  | `/api/allRoleplays` | List all available roleplay scenarios | Yes           | No           |
+| `GET`  | `/api/allTravels`   | List all available travel scenarios   | Yes           | No           |
 
 ### 🗂️ Chat Sessions & History
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/chatHistory` | Fetch chat messages for active/specified session | Yes | No |
-| `GET` | `/api/chatSessions` | Fetch all historical chat session metadata | Yes | No |
-| `DELETE` | `/api/clearChat` | Delete specific session or clear history | Yes | No |
+| Method   | Endpoint            | Description                                      | Auth Required | Rate Limited |
+| :------- | :------------------ | :----------------------------------------------- | :------------ | :----------- |
+| `GET`    | `/api/chatHistory`  | Fetch chat messages for active/specified session | Yes           | No           |
+| `GET`    | `/api/chatSessions` | Fetch all historical chat session metadata       | Yes           | No           |
+| `DELETE` | `/api/clearChat`    | Delete specific session or clear history         | Yes           | No           |
 
 ### 📊 Analytics & Support
 
-| Method | Endpoint | Description | Auth Required | Rate Limited |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/userProgress` | Aggregate XP, streaks, accuracy & notebook error log | Yes | No |
-| `POST` | `/api/addSupport` | Submit support ticket/feedback | Yes | No |
+| Method | Endpoint            | Description                                          | Auth Required | Rate Limited |
+| :----- | :------------------ | :--------------------------------------------------- | :------------ | :----------- |
+| `GET`  | `/api/userProgress` | Aggregate XP, streaks, accuracy & notebook error log | Yes           | No           |
+| `POST` | `/api/addSupport`   | Submit support ticket/feedback                       | Yes           | No           |
 
 ---
 
@@ -227,11 +227,13 @@ RAZORPAY_KEY_SECRET=your_razorpay_key_secret
 ### Installation Steps
 
 1. Navigate into the `server` directory:
+
    ```bash
    cd server
    ```
 
 2. Install backend dependencies:
+
    ```bash
    npm install
    ```
@@ -239,6 +241,7 @@ RAZORPAY_KEY_SECRET=your_razorpay_key_secret
 3. Configure environment variables in `.env`.
 
 4. Sync initial data/indexes (optional):
+
    ```bash
    npm run db:sync
    ```

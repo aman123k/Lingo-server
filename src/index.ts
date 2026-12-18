@@ -5,15 +5,15 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import express, { Request, Response, NextFunction, Application } from "express";
 import compression from "compression";
-import connectDb from "./db/connectDb";
-import web from "./router/web";
-import client from "./redis/redisClient";
-import { warmKokoro } from "./lib/tts/kokoro";
-import { stopWorker } from "./lib/tts/kokoroWorker";
-import { startGuestCleanup } from "./lib/guestCleanup";
-import { startCronJobs, stopCronJobs } from "./lib/cron";
-import { assertTokenKey } from "./token/jwtToken";
-import { paymentWebhook } from "./controller/payment/paymentController";
+import connectDb from "./config/db";
+import web from "./routes/index";
+import client from "./config/redis";
+import { warmKokoro } from "./modules/tts/kokoro.service";
+import { stopWorker } from "./modules/tts/kokoroWorker";
+import { startGuestCleanup } from "./shared/guestCleanup";
+import { startCronJobs, stopCronJobs } from "./shared/cron";
+import { assertTokenKey } from "./modules/auth/jwt";
+import { paymentWebhook } from "./modules/payments/payment.controller";
 
 const startServer = async () => {
   try {
@@ -45,7 +45,11 @@ const startServer = async () => {
     });
 
     // Razorpay webhook needs the raw body to check its signature, so it's mounted before express.json().
-    app.post("/api/payment/webhook", express.raw({ type: "application/json", limit: "1mb" }), paymentWebhook);
+    app.post(
+      "/api/payment/webhook",
+      express.raw({ type: "application/json", limit: "1mb" }),
+      paymentWebhook
+    );
 
     app.use(cookieParser());
     app.use(
@@ -70,7 +74,11 @@ const startServer = async () => {
     // state-changing request coming from a browser must carry an allowed Origin.
     app.use((req: Request, res: Response, next: NextFunction) => {
       const origin = req.headers.origin;
-      if (["GET", "HEAD", "OPTIONS"].includes(req.method) || !origin || allowedOrigins.includes(origin)) {
+      if (
+        ["GET", "HEAD", "OPTIONS"].includes(req.method) ||
+        !origin ||
+        allowedOrigins.includes(origin)
+      ) {
         return next();
       }
       return res.status(403).json({ status: false, message: "Origin not allowed" });
