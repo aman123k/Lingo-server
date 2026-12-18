@@ -2,11 +2,11 @@ import { config } from "dotenv";
 config();
 
 import mongoose from "mongoose";
-import { characterModel } from "../src/model/characterModel";
-import { roleplayModel } from "../src/model/roleplayModel";
-import { debateModel } from "../src/model/debateModel";
-import { travelModel } from "../src/model/travelModel";
-import { PersonaGender, pickVoiceForPersona } from "../src/lib/tts/voices";
+import { characterModel } from "../src/modules/characters/character.model";
+import { roleplayModel } from "../src/modules/roleplays/roleplay.model";
+import { debateModel } from "../src/modules/debates/debate.model";
+import { travelModel } from "../src/modules/travels/travel.model";
+import { PersonaGender, pickVoiceForPersona } from "../src/modules/tts/voices";
 import { inferPersonaGender } from "./auditVoices";
 
 const isDryRun = process.argv.includes("--dry-run");

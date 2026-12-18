@@ -6,7 +6,7 @@
     "dev": "nodemon src/index.ts",
     "build": "tsc",
     "start": "node build/index.js",
-    "db:sync": "ts-node src/db/sync.ts",
+    "db:sync": "ts-node scripts/syncData.ts",
     "assign-voices": "ts-node scripts/assignVoices.ts",
     "audit-voices": "ts-node scripts/auditVoices.ts",
     "tts-cache:clear": "rm -f ./tts-cache/*.wav",

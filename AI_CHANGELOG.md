@@ -1,5 +1,12 @@
 # AI Changelog
 
+## Restructure — Folder & Naming Standardization
+
+- Reorganized `src/` into feature-grouped modules under `src/modules/` (`auth`, `characters`, `conversations`, `debates`, `feedback`, `payments`, `progress`, `roleplays`, `support`, `translate`, `travels`, `tts`, `users`, `word-of-day`), `src/ai/prompts/`, `src/config/`, `src/middleware/`, `src/routes/`, `src/shared/`, `src/types/`, and `src/data/seed/`.
+- Moved `src/db/sync.ts` to `scripts/syncData.ts` (updated `db:sync` npm script) and added `scripts/listRoutes.ts` to verify zero route or middleware changes.
+- Renamed `sentOtp` → `sendOtp`, `charector.json` → `characters.json`, and standardized file suffixes (`*.controller.ts`, `*.service.ts`, `*.model.ts`, `*.middleware.ts`, `*.prompt.ts`, `*.template.ts`).
+- Documented the full structure and OLD → NEW path map in `docs/STRUCTURE.md`.
+
 ## Phase 1 — Foundations + Quick Wins
 
 ### Features Implemented

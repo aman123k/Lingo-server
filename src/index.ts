@@ -5,15 +5,15 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import express, { Request, Response, NextFunction, Application } from "express";
 import compression from "compression";
-import connectDb from "./db/connectDb";
-import web from "./router/web";
-import client from "./redis/redisClient";
-import { warmKokoro } from "./lib/tts/kokoro";
-import { stopWorker } from "./lib/tts/kokoroWorker";
-import { startGuestCleanup } from "./lib/guestCleanup";
-import { startCronJobs, stopCronJobs } from "./lib/cron";
-import { assertTokenKey } from "./token/jwtToken";
-import { paymentWebhook } from "./controller/payment/paymentController";
+import connectDb from "./config/db";
+import web from "./routes/index";
+import client from "./config/redis";
+import { warmKokoro } from "./modules/tts/kokoro.service";
+import { stopWorker } from "./modules/tts/kokoroWorker";
+import { startGuestCleanup } from "./shared/guestCleanup";
+import { startCronJobs, stopCronJobs } from "./shared/cron";
+import { assertTokenKey } from "./modules/auth/jwt";
+import { paymentWebhook } from "./modules/payments/payment.controller";
 
 const startServer = async () => {
   try {
