@@ -10,6 +10,8 @@
     "assign-voices": "ts-node scripts/assignVoices.ts",
     "audit-voices": "ts-node scripts/auditVoices.ts",
     "tts-cache:clear": "rm -f ./tts-cache/*.wav",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "formatter": "prettier --write .",
     "formatter:check": "prettier --check ."
   },
