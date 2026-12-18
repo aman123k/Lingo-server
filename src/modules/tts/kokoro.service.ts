@@ -78,7 +78,10 @@ const splitIntoChunks = (text: string, maxLen = MAX_CHUNK_CHARS): string[] => {
 
 // The first part is kept short so the first sound arrives quickly; later parts are longer.
 const FIRST_PART_MIN_CHARS = 40;
-const FIRST_PART_MAX_CHARS = 140;
+const FIRST_PART_MAX_CHARS = 100;
+// Parts grow gradually so each one is generated before the previous one finishes playing
+// (generation runs at roughly 4x real time with the fp32 model).
+const SECOND_PART_MAX_CHARS = 120;
 const PART_MAX_CHARS = 260;
 
 /**
@@ -96,7 +99,11 @@ export const splitForSpeech = (raw: string): string[] => {
 
   for (const sentence of sentences) {
     const isFirst = parts.length === 0;
-    const max = isFirst ? FIRST_PART_MAX_CHARS : PART_MAX_CHARS;
+    const max = isFirst
+      ? FIRST_PART_MAX_CHARS
+      : parts.length === 1
+        ? SECOND_PART_MAX_CHARS
+        : PART_MAX_CHARS;
 
     // A short first part is closed as soon as it is long enough to sound natural.
     if (isFirst && current.length >= FIRST_PART_MIN_CHARS) {

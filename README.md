@@ -1,281 +1,441 @@
-# ⚙️ EnglishTutor Backend Server (Lingo Server)
+# Lingo Server — API for the AI English Tutor
 
-[![Node.js](https://img.shields.io/badge/Node.js-v18+-green?style=for-the-badge&logo=node.js)](https://nodejs.org/)
-[![Express.js](https://img.shields.io/badge/Express.js-4.21-lightgrey?style=for-the-badge&logo=express)](https://expressjs.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose--7.8-green?style=for-the-badge&logo=mongodb)](https://mongoosejs.com/)
-[![Redis](https://img.shields.io/badge/Redis-5.9-red?style=for-the-badge&logo=redis)](https://redis.io/)
-[![Google Gemini](https://img.shields.io/badge/Google_Gemini-GenAI--1.14-blue?style=for-the-badge&logo=google)](https://ai.google.dev/)
+This is the back end of [Lingo](https://github.com/aman123k/Lingo), an app where people practise English by talking with an AI tutor. The server:
 
-> **Lingo Server** is a robust, high-performance Node.js / Express.js / TypeScript RESTful backend that powers the Lingo AI English learning ecosystem. It orchestrates real-time conversational AI streaming via Google Gemini, handles OAuth and JWT session security, manages multi-session chat histories, processes Razorpay subscriptions, tracks user progress analytics, and sends transactional email verification codes via Resend.
+- runs the AI conversations with Google Gemini and streams replies as they are written
+- checks grammar, translates, rephrases and suggests hints
+- turns replies into natural speech with the Kokoro voice model, on the server itself
+- handles sign-in, guest accounts, plans and daily limits, and Razorpay payments
+- tracks XP, streaks and progress
 
----
+Built with Express 4, TypeScript, MongoDB (Mongoose) and Redis.
 
-## 📋 Table of Contents
+<p>
+  <img src="docs/screenshots/mobile-chat.jpg" width="230" alt="Chat screen in the Lingo app" />
+  &nbsp;
+  <img src="docs/screenshots/mobile-voice.jpg" width="230" alt="Voice settings in the Lingo app" />
+</p>
 
-- [✨ Features](#-features)
-- [🛠️ Tech Stack](#️-tech-stack)
-- [🔌 REST API Endpoint Catalog](#-rest-api-endpoint-catalog)
-- [📁 Project Structure](#-project-structure)
-- [🔐 Environment Variables](#-environment-variables)
-- [🚀 Getting Started](#-getting-started)
-- [🛡️ Security & Middleware](#️-security--middleware)
-- [📄 License](#-license)
+<img src="docs/screenshots/desktop-chat.jpg" alt="Desktop chat with grammar corrections" />
+
+> These screenshots come from the Lingo app, which uses this API. They use a demo account. The client README has more of them.
 
 ---
 
-## ✨ Features
+## Contents
 
-- **🤖 Google Gemini AI Streaming**: Real-time context-aware streaming responses using `@google/genai` tuned with adaptive system prompts based on user level and learning goals.
-- **🎯 Multi-Mode AI Engines**:
-  - **Jennifer AI Tutor**: Adaptive conversational tutor with real-time error detection.
-  - **Historical & Famous Characters**: Personality-infused conversations (e.g. Einstein, Shiva).
-  - **Intellectual Debates**: Argumentative counter-arguments on philosophical and societal topics.
-  - **Roleplays & Travel Scenarios**: Practical situational dialogues (hotel booking, airports, dining, interviews).
-  - **Unified Learning Mode Service**: Multi-purpose engine supporting business coaching, story co-writing, and voice practice.
-- **📝 Live Grammar Feedback & Translation**: Contextual grammar error extraction with corrections and multi-language text translation.
-- **🔐 Multi-Method Authentication**:
-  - Email & password signup/login with bcrypt hashing.
-  - Google OAuth 2.0 integration (`googleAuth.ts`).
-  - GitHub OAuth 2.0 integration (`githubAuth.ts`).
-  - HTTP-only cookie-based JWT session security.
-- **✉️ OTP & Password Recovery**: Redis-backed temporary OTP generation sent via Resend email API.
-- **💳 Razorpay Payment & Subscriptions**: Cryptographically verified subscription ordering and payment validation (`razorpay`).
-- **📊 Analytics & Grammar Notebook Engine**: Dynamic calculation of user XP, consecutive daily streaks, message activity charts, and personal error notebooks.
-- **🗂️ Session Management**: Dynamic session categorization (`chatSessionId`) enabling user session creation, history archiving, and granular chat deletion.
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Scripts](#scripts)
+- [API reference](#api-reference)
+- [Chat streaming](#chat-streaming)
+- [Voice (text-to-speech)](#voice-text-to-speech)
+- [Plans and limits](#plans-and-limits)
+- [Rate limits](#rate-limits)
+- [Background jobs](#background-jobs)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
 
 ---
 
-## 🛠️ Tech Stack
+## Architecture
 
-- **Runtime & Language**: Node.js (v18+), TypeScript 5.9
-- **Framework**: Express.js 4.21
-- **Database & Modeling**: MongoDB, Mongoose 7.8
-- **Caching & In-Memory Store**: Redis 5.9
-- **AI Integration**: `@google/genai` (Google Gemini 2.5 Pro model family)
-- **Payment Processing**: Razorpay 2.9
-- **Email Service**: Resend 6.5
-- **Authentication**: JWT (`jsonwebtoken`), bcrypt 6.0, Cookie Parser
-- **Middlewares & Security**: `express-rate-limit`, `cors`, `compression`, `dotenv`
-
----
-
-## 🔌 REST API Endpoint Catalog
-
-### 🔐 Authentication
-
-| Method | Endpoint          | Description                              | Auth Required | Rate Limited      |
-| :----- | :---------------- | :--------------------------------------- | :------------ | :---------------- |
-| `POST` | `/api/register`   | Register new user account                | No            | Yes (authLimiter) |
-| `POST` | `/api/login`      | Authenticate user with password          | No            | Yes (authLimiter) |
-| `POST` | `/api/googleAuth` | Authenticate / register via Google OAuth | No            | No                |
-| `POST` | `/api/githubAuth` | Authenticate / register via GitHub OAuth | No            | No                |
-| `POST` | `/api/logoutUser` | Clear HTTP-only auth cookie and logout   | Yes           | No                |
-
-### 👤 User Profile & Survey
-
-| Method   | Endpoint               | Description                                         | Auth Required | Rate Limited |
-| :------- | :--------------------- | :-------------------------------------------------- | :------------ | :----------- |
-| `GET`    | `/api/userInformation` | Retrieve current user profile and stats             | Yes           | No           |
-| `POST`   | `/api/survey`          | Save or update user onboarding survey answers       | Yes           | No           |
-| `POST`   | `/api/updateUserInfo`  | Update account details (name, avatar, etc.)         | Yes           | No           |
-| `DELETE` | `/api/deleteUser`      | Permanently delete user account and associated data | Yes           | No           |
-
-### 💳 Payments & Subscriptions
-
-| Method | Endpoint              | Description                                 | Auth Required | Rate Limited |
-| :----- | :-------------------- | :------------------------------------------ | :------------ | :----------- |
-| `POST` | `/api/subscribe`      | Update user subscription tier status        | Yes           | No           |
-| `POST` | `/api/payment/order`  | Create a new Razorpay payment order         | Yes           | No           |
-| `POST` | `/api/payment/verify` | Verify Razorpay payment signature & confirm | Yes           | No           |
-
-### 🔑 Password Reset & OTP
-
-| Method | Endpoint               | Description                                    | Auth Required | Rate Limited     |
-| :----- | :--------------------- | :--------------------------------------------- | :------------ | :--------------- |
-| `POST` | `/api/forgot-password` | Generate & send OTP to user email via Resend   | No            | Yes (otpLimiter) |
-| `POST` | `/api/verify-otp`      | Verify OTP code from Redis and update password | No            | No               |
-
-### 🤖 AI Services & Learning Modes
-
-| Method | Endpoint                   | Description                                 | Auth Required | Rate Limited      |
-| :----- | :------------------------- | :------------------------------------------ | :------------ | :---------------- |
-| `POST` | `/api/chatService`         | Send message to AI tutor Jennifer           | Yes           | Yes (chatLimiter) |
-| `POST` | `/api/characterService`    | Chat with selected character personality    | Yes           | Yes (chatLimiter) |
-| `POST` | `/api/debateService`       | Chat with AI debate opponent                | Yes           | Yes (chatLimiter) |
-| `POST` | `/api/roleplayService`     | Participate in roleplay scenarios           | Yes           | Yes (chatLimiter) |
-| `POST` | `/api/travelsService`      | Practice travel English scenario dialogues  | Yes           | Yes (chatLimiter) |
-| `POST` | `/api/learningModeService` | Generic service for extra learning modes    | Yes           | Yes (chatLimiter) |
-| `POST` | `/api/translate`           | Translate text into user's target language  | Yes           | Yes (chatLimiter) |
-| `POST` | `/api/get-feedback`        | Request grammar correction and explanations | Yes           | Yes (chatLimiter) |
-
-### 📚 Data & Catalogs
-
-| Method | Endpoint            | Description                           | Auth Required | Rate Limited |
-| :----- | :------------------ | :------------------------------------ | :------------ | :----------- |
-| `GET`  | `/api/allCharacter` | List all available character profiles | Yes           | No           |
-| `GET`  | `/api/allDebates`   | List all available debate topics      | Yes           | No           |
-| `GET`  | `/api/allRoleplays` | List all available roleplay scenarios | Yes           | No           |
-| `GET`  | `/api/allTravels`   | List all available travel scenarios   | Yes           | No           |
-
-### 🗂️ Chat Sessions & History
-
-| Method   | Endpoint            | Description                                      | Auth Required | Rate Limited |
-| :------- | :------------------ | :----------------------------------------------- | :------------ | :----------- |
-| `GET`    | `/api/chatHistory`  | Fetch chat messages for active/specified session | Yes           | No           |
-| `GET`    | `/api/chatSessions` | Fetch all historical chat session metadata       | Yes           | No           |
-| `DELETE` | `/api/clearChat`    | Delete specific session or clear history         | Yes           | No           |
-
-### 📊 Analytics & Support
-
-| Method | Endpoint            | Description                                          | Auth Required | Rate Limited |
-| :----- | :------------------ | :--------------------------------------------------- | :------------ | :----------- |
-| `GET`  | `/api/userProgress` | Aggregate XP, streaks, accuracy & notebook error log | Yes           | No           |
-| `POST` | `/api/addSupport`   | Submit support ticket/feedback                       | Yes           | No           |
-
----
-
-## 📁 Project Structure
-
-```
-server/
-├── src/
-│   ├── auth/                 # OAuth provider implementations (Google, GitHub)
-│   │   ├── googleAuth.ts
-│   │   └── githubAuth.ts
-│   ├── constants/            # Global constants and message strings
-│   ├── controller/           # Business logic controllers
-│   │   ├── characters/       # Character list & conversation service
-│   │   ├── chats/            # Jennifer chat service, sessions, clear chat, mode service
-│   │   ├── debates/          # Debate topics catalog & simulation service
-│   │   ├── feedback/         # AI grammar correction engine
-│   │   ├── otp/              # OTP email template, sending, and verification
-│   │   ├── payment/          # Razorpay order generation & verification
-│   │   ├── progress/         # Analytics aggregator & stats computation
-│   │   ├── roleplays/        # Roleplay scenarios & conversation service
-│   │   ├── support/          # Customer support inquiry logger
-│   │   ├── survey/           # User survey update controller
-│   │   ├── translate/        # Text translation service
-│   │   ├── travels/          # Travel scenarios & conversation service
-│   │   └── user/             # User registration, login, profile edit, subscription
-│   ├── data/                 # JSON catalogs (charector.json, debates.json, roleplays.json, travels.json)
-│   ├── db/                   # MongoDB connection & index sync scripts
-│   ├── interface/            # TypeScript interfaces & type definitions
-│   ├── lib/                  # Gemini AI client (`genaiClient.ts`), translation & prompt generators
-│   ├── middleware/           # JWT verification (`verifyToken.ts`), rate limiters (`rateLimiter.ts`)
-│   ├── model/                # Mongoose Models (User, Conversation, Character, Debate, Roleplay)
-│   ├── redis/                # Redis client connection and helper functions
-│   ├── router/               # Express master router (`web.ts`)
-│   ├── token/                # JWT token signing & cookie helpers
-│   └── index.ts              # Express application entry point
-├── build/                    # Compiled JavaScript output (generated via npm run build)
-├── .env                      # Environment configuration variables
-├── package.json              # Node.js dependencies and scripts
-└── tsconfig.json             # TypeScript build configuration
+```text
+                    ┌───────────────────────────── Lingo-server ─────────────────────────────┐
+ Lingo app ──HTTPS──▶  Express routes ── auth (JWT cookie) ── rate limits ── plan limits      │
+ (Next.js PWA)      │        │                                                               │
+                    │        ├── conversations ──▶ Gemini (streamed)     ──▶ MongoDB          │
+                    │        │        └─ starts speech for finished sentences                 │
+                    │        ├── tts ───────────▶ Kokoro worker thread  ──▶ WAV cache on disk │
+                    │        ├── payments ──────▶ Razorpay                                    │
+                    │        └── auth, users ───▶ Redis (user cache, OTPs, usage counters)    │
+                    │  node-cron: Word of the Day · hourly guest cleanup                      │
+                    └─────────────────────────────────────────────────────────────────────────┘
 ```
 
----
-
-## 🔐 Environment Variables
-
-Create a `.env` file in the `server/` root directory:
-
-```env
-# Server Port & Frontend Origin
-PORT=8080
-REQUEST_URL=http://localhost:3000
-
-# Security Secrets
-TOKEN_KEY=your_super_secret_jwt_key
-
-# Database Connection
-DATABASE_URL=mongodb://localhost:27017/englishTutor
-# Or MongoDB Atlas:
-# DATABASE_URL=mongodb+srv://<username>:<password>@cluster.mongodb.net/englishTutor
-
-# Redis Connection
-REDIS_HOST=your-redis-host-url
-REDIS_PASSWORD=your-redis-password
-
-# AI Engine Key
-GEMINI_API_KEY=your-google-gemini-api-key
-
-# OAuth Credentials
-GITHUB_CLIENT_ID=your-github-client-id
-GITHUB_CLIENT_KEY=your-github-client-secret
-
-# Email Service (Resend)
-RESEND_API_KEY=re_your_resend_api_key
-SENDER_EMAIL="Lingo <onboarding@resend.dev>"
-
-# Razorpay Payments
-RAZORPAY_KEY_ID=your_razorpay_key_id
-RAZORPAY_KEY_SECRET=your_razorpay_key_secret
-```
+| Part               | Technology                                                      |
+| ------------------ | --------------------------------------------------------------- |
+| Web server         | Express 4 with CORS, cookie-parser and express-rate-limit       |
+| Language           | TypeScript 5, run with ts-node and nodemon in development       |
+| Database           | MongoDB with Mongoose 7                                         |
+| Cache and counters | Redis 5 client (users cached for 10 minutes, OTPs, daily usage) |
+| AI                 | Google Gemini through `@google/genai`, with fallback models     |
+| Voice              | `kokoro-js` (ONNX) in a worker thread                           |
+| Payments           | Razorpay orders, signature check and webhook                    |
+| Email              | Resend (password reset codes, support messages)                 |
+| Jobs               | node-cron                                                       |
 
 ---
 
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
 
-- **Node.js** (v18.0.0 or higher)
-- **MongoDB** (Local instance or MongoDB Atlas)
-- **Redis** (Local instance or Redis Cloud)
-- **Google Gemini API Key**
+- **Node.js 20 or newer**
+- **MongoDB** 6 or newer, local or Atlas
+- **Redis** 6 or newer, local or hosted
+- A **Gemini API key** from Google AI Studio
+- About **1 GB of free RAM** for the voice model
 
-### Installation Steps
-
-1. Navigate into the `server` directory:
-
-   ```bash
-   cd server
-   ```
-
-2. Install backend dependencies:
-
-   ```bash
-   npm install
-   ```
-
-3. Configure environment variables in `.env`.
-
-4. Sync initial data/indexes (optional):
-
-   ```bash
-   npm run db:sync
-   ```
-
-5. Launch the development server with hot-reload:
-   ```bash
-   npm run dev
-   ```
-   The server will start listening on `http://localhost:8080`.
-
-### Production Build
+On macOS with Homebrew:
 
 ```bash
-# Compile TypeScript to JavaScript in build/ directory
-npm run build
-
-# Run production server
-npm start
+brew tap mongodb/brew
+brew install mongodb-community redis
+brew services start mongodb-community
+brew services start redis
 ```
 
+### Setup
+
+```bash
+git clone git@github.com:aman123k/Lingo-server.git
+cd Lingo-server
+npm install
+cp .env.example .env
+```
+
+Fill in `.env`. At minimum you need `TOKEN_KEY`, `DATABASE_URL`, `GEMINI_API_KEY` and Redis. You can make a strong `TOKEN_KEY` with:
+
+```bash
+openssl rand -base64 48
+```
+
+Load the catalog data and start the server:
+
+```bash
+npm run db:sync     # imports travel scenarios from src/data/seed
+npm run dev         # http://localhost:8080
+```
+
+Check it is running:
+
+```bash
+curl http://localhost:8080/status
+```
+
+The first time a voice is needed, the server downloads the Kokoro model (about 326 MB) to the Hugging Face cache. This takes about a minute once.
+
 ---
 
-## 🛡️ Security & Middleware
+## Environment variables
 
-- **JWT Cookie Protection**: Tokens are signed using `TOKEN_KEY` and transmitted via HTTP-only, secure cookies.
-- **Rate Limiting**:
-  - `authLimiter`: 60 requests per minute on login/register endpoints.
-  - `otpLimiter`: 3 requests per hour on password recovery endpoints.
-  - `chatLimiter`: Rate limits AI generation endpoints to preserve API quotas.
-- **Data Validation & Sanitization**: Strict TypeScript schemas and Mongoose validation rules.
-- **CORS Restrictions**: Configured to restrict origin requests exclusively to `REQUEST_URL`.
+| Variable                                 |      Required      | Default                                                        | Description                                                                                               |
+| ---------------------------------------- | :----------------: | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `PORT`                                   |                    | `8080`                                                         | Port to listen on                                                                                         |
+| `REQUEST_URL`                            |        Yes         |                                                                | The app's URL, e.g. `http://localhost:3000`. Used for CORS                                                |
+| `NODE_ENV`                               |                    |                                                                | `production` turns on secure cookies, cron jobs and voice warm-up                                         |
+| `TOKEN_KEY`                              |        Yes         |                                                                | Secret for signing login tokens. **At least 32 characters**, or the server will not start                 |
+| `DATABASE_URL`                           |        Yes         |                                                                | MongoDB connection string                                                                                 |
+| `GEMINI_API_KEY`                         |        Yes         |                                                                | Google Gemini API key                                                                                     |
+| `GEMINI_CHAT_MODELS`                     |                    | `gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash`      | Models tried in order for conversations                                                                   |
+| `GEMINI_UTILITY_MODELS`                  |                    | `gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.1-flash-lite` | Models for feedback, translation, hints and similar                                                       |
+| `REDIS_URL`                              |       One of       |                                                                | Full Redis URL, e.g. `redis://localhost:6379`                                                             |
+| `REDIS_HOST`, `REDIS_PORT`               |     these two      | `14951` (port)                                                 | Use instead of `REDIS_URL`                                                                                |
+| `REDIS_USERNAME`, `REDIS_PASSWORD`       |                    |                                                                | Redis credentials                                                                                         |
+| `REDIS_TLS`                              |                    | `false`                                                        | `true` to connect over TLS                                                                                |
+| `GOOGLE_CLIENT_ID`                       | For Google sign-in |                                                                | Google OAuth client ID                                                                                    |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_KEY`  | For GitHub sign-in |                                                                | GitHub OAuth app ID and secret                                                                            |
+| `RESEND_API_KEY`                         |     For email      |                                                                | Resend API key                                                                                            |
+| `SENDER_EMAIL`                           |     For email      |                                                                | "From" address for emails                                                                                 |
+| `SUPPORT_EMAIL`                          |    For support     |                                                                | Where support messages are sent                                                                           |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` |    For payments    |                                                                | Razorpay API keys                                                                                         |
+| `RAZORPAY_WEBHOOK_SECRET`                |    For payments    |                                                                | Secret for checking webhook signatures                                                                    |
+| `CRON_ENABLED`                           |                    | on in production                                               | Turn scheduled jobs on or off                                                                             |
+| `GUEST_DAILY_CHAT_LIMIT`                 |                    | `5`                                                            | Chat messages a guest gets per day                                                                        |
+| `GUEST_HOURLY_CAP`                       |                    | `500`                                                          | Most guest accounts that can be created per hour                                                          |
+| `TTS_DTYPE`                              |                    | `fp32`                                                         | Voice model version: `fp32` (fastest on a normal CPU, ~330 MB) or `q8` (smaller, ~90 MB, about 2× slower) |
+| `TTS_WARMUP`                             |                    | on in production                                               | Load the voice model at start-up so the first reply isn't slow                                            |
+| `TTS_VOICE`                              |                    | `af_heart`                                                     | Default tutor voice                                                                                       |
+| `TTS_SPEED`                              |                    | `1.0`                                                          | Default speaking speed                                                                                    |
+| `TTS_CACHE_DIR`                          |                    | `./tts-cache`                                                  | Folder for generated audio files                                                                          |
+
+Never commit `.env`. Only `.env.example` belongs in git.
 
 ---
 
-## 📄 License
+## Scripts
 
-This project is licensed under the **ISC License**.
+| Command                   | What it does                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`             | Start with nodemon; restarts when files change. Type `rs` to restart by hand |
+| `npm run build`           | Compile TypeScript to `build/`                                               |
+| `npm start`               | Run the compiled server                                                      |
+| `npm run db:sync`         | Import seed data from `src/data/seed` (currently travel scenarios only)      |
+| `npm run assign-voices`   | Give every character, roleplay, debate and travel scenario a Kokoro voice    |
+| `npm run audit-voices`    | Report items whose voice doesn't match the character's gender                |
+| `npm run tts-cache:clear` | Delete all cached audio files                                                |
+| `npm run formatter`       | Format code with Prettier                                                    |
+| `npm run formatter:check` | Check formatting                                                             |
+
+`npx ts-node scripts/listRoutes.ts` prints every registered route.
+
+---
+
+## API reference
+
+All routes except `/status` start with `/api`. 🔒 means the route needs the login cookie (`Lingo`); guests get one too. 👤 means guests are refused and must create an account first. Request and response bodies are JSON unless noted.
+
+### Authentication
+
+| Method | Path                     | Description                                           |
+| ------ | ------------------------ | ----------------------------------------------------- |
+| POST   | `/register`              | Create an account with name, email and password       |
+| POST   | `/login`                 | Sign in with email and password                       |
+| POST   | `/googleAuth`            | Sign in with Google                                   |
+| POST   | `/githubAuth`            | Sign in with GitHub                                   |
+| POST   | `/auth/guest`            | Start a guest session                                 |
+| POST   | `/auth/guest/upgrade` 🔒 | Turn a guest into a full account and keep their chats |
+| POST   | `/forgot-password`       | Email a reset code                                    |
+| POST   | `/verify-otp`            | Check the code and set a new password                 |
+| POST   | `/logoutUser` 🔒         | Sign out on all devices                               |
+
+### User
+
+| Method | Path                    | Description                                                  |
+| ------ | ----------------------- | ------------------------------------------------------------ |
+| GET    | `/userInformation` 🔒   | Profile, plan, streak and XP                                 |
+| POST   | `/survey` 🔒            | Save onboarding answers (level, goal, translation language…) |
+| POST   | `/updateUserInfo` 🔒 👤 | Update profile                                               |
+| PATCH  | `/user/voice` 🔒 👤     | Save tutor voice and speed (paid plans)                      |
+| PATCH  | `/user/timezone` 🔒     | Save time zone, used for streaks and daily limits            |
+| GET    | `/exportData` 🔒 👤     | Download the profile and chat history                        |
+| DELETE | `/deleteUser` 🔒 👤     | Delete the account and its data                              |
+| POST   | `/addSupport` 🔒 👤     | Send a support message                                       |
+
+### Conversations
+
+Every chat route takes `{ "message": "…", "chatSessionId": "…", "speak": true }`. Add `?stream=1` to get the reply as server-sent events (see [Chat streaming](#chat-streaming)).
+
+| Method | Path                                | Description                                                                        |
+| ------ | ----------------------------------- | ---------------------------------------------------------------------------------- |
+| POST   | `/chatService` 🔒                   | Chat with Jennifer                                                                 |
+| POST   | `/characterService?characterId=` 🔒 | Talk with a character                                                              |
+| POST   | `/debateService?debateId=` 🔒       | Debate a topic                                                                     |
+| POST   | `/roleplayService?roleplayId=` 🔒   | Roleplay a situation                                                               |
+| POST   | `/travelsService?travelId=` 🔒      | Travel scenario                                                                    |
+| POST   | `/learningModeService?mode=` 🔒     | `business`, `vocab` or `story`                                                     |
+| GET    | `/chatHistory` 🔒                   | Messages, 30 at a time, newest last. Takes `before`, `sessionId` and the mode's id |
+| GET    | `/chatSessions` 🔒                  | Past sessions for a mode                                                           |
+| DELETE | `/clearChat` 🔒                     | Delete a chat                                                                      |
+
+### Learning tools
+
+| Method | Path               | Description                                        |
+| ------ | ------------------ | -------------------------------------------------- |
+| POST   | `/get-feedback` 🔒 | Grammar check: corrected sentence and explanation  |
+| POST   | `/translate` 🔒    | Translate a message into the user's language       |
+| POST   | `/rephrase` 🔒     | Natural, casual and formal versions of a sentence  |
+| POST   | `/hints` 🔒        | Suggested replies                                  |
+| GET    | `/word-of-day` 🔒  | Today's word with meaning, example and translation |
+
+### Voice
+
+| Method | Path                       | Description                                                                               |
+| ------ | -------------------------- | ----------------------------------------------------------------------------------------- |
+| GET    | `/tts?messageId=&part=` 🔒 | WAV audio for one part of a reply. The `X-Tts-Parts` header says how many parts there are |
+| GET    | `/tts/rephrase` 🔒         | Audio for a rephrased sentence                                                            |
+| GET    | `/tts/word` 🔒             | Audio for the Word of the Day                                                             |
+| GET    | `/voices` 🔒               | Voices the user can choose from                                                           |
+| GET    | `/voices/preview` 🔒       | Short sample of a voice                                                                   |
+
+### Catalog
+
+| Method | Path               | Description         |
+| ------ | ------------------ | ------------------- |
+| GET    | `/allCharacter` 🔒 | Characters          |
+| GET    | `/allDebates` 🔒   | Debate topics       |
+| GET    | `/allRoleplays` 🔒 | Roleplay situations |
+| GET    | `/allTravels` 🔒   | Travel scenarios    |
+
+### Progress
+
+| Method | Path                               | Description                                                   |
+| ------ | ---------------------------------- | ------------------------------------------------------------- |
+| GET    | `/progress/xp` 🔒                  | XP total, today's XP, daily goal, streak, last 7 days         |
+| GET    | `/userProgress?timezoneOffset=` 🔒 | Messages, accuracy, activity by mode and day, recent mistakes |
+
+### Payments
+
+| Method | Path                    | Description                                                                                          |
+| ------ | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| POST   | `/payment/order` 🔒 👤  | Create a Razorpay order for `gold` or `platinum`. The price comes from the server                    |
+| POST   | `/payment/verify` 🔒 👤 | Check the payment signature and activate the plan                                                    |
+| POST   | `/payment/webhook`      | Razorpay webhook. Reads the raw body to check the signature, so it is mounted before the JSON parser |
+
+### Health
+
+| Method | Path                         | Description                       |
+| ------ | ---------------------------- | --------------------------------- |
+| GET    | `/status` (no `/api` prefix) | Returns 200 when the server is up |
+
+---
+
+## Chat streaming
+
+With `?stream=1` the response is `text/event-stream`:
+
+```text
+event: token
+data: {"t":"That sounds "}
+
+event: token
+data: {"t":"fun! Who was playing?"}
+
+event: done
+data: {"status":true,"reply":{"_id":"…","content":"That sounds fun! Who was playing?","voice":"af_heart", …},"usage":{…}}
+```
+
+If Gemini fails, you get `event: error` with a message. Each model in the chain is tried in turn before giving up.
+
+Messages can be up to 1,000 characters.
+
+---
+
+## Voice (text-to-speech)
+
+The voice is made on the server with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), so it sounds natural on every device and the app doesn't need to download a model.
+
+**How it stays fast**
+
+1. **Split into parts.** `splitForSpeech` cuts a reply into parts at sentence ends. The first part is short (40–100 characters) so playback starts quickly; the second is up to 120 characters and the rest up to 260, so each part is ready before the previous one finishes.
+2. **Start while streaming.** When the app sends `speak: true`, the server starts making audio for each finished sentence while Gemini is still writing the rest.
+3. **Priority queue.** Audio someone is waiting for goes ahead of audio made in advance.
+4. **Disk cache.** Each part is saved as a WAV file named by a hash of voice, speed and text, so replays and repeated phrases cost nothing.
+5. **Model version.** `fp32` is the default. On an Apple M1 it made speech 4.1× faster than real time, against 1.9× for `q8`.
+
+**Voices.** Every character, roleplay, debate and travel scenario has its own voice, matched to the character's gender (`npm run assign-voices`). Paid users can pick Jennifer's voice and speed.
+
+---
+
+## Plans and limits
+
+Defined in `src/shared/plans.ts`. An expired plan counts as Free.
+
+| Plan     | Price  | Length                     |
+| -------- | ------ | -------------------------- |
+| Guest    | —      | Expires; cleaned up hourly |
+| Free     | ₹0     | —                          |
+| Gold     | ₹799   | 30 days                    |
+| Platinum | ₹5,999 | 365 days                   |
+
+**Messages per day by mode**
+
+| Mode                           | Guest | Free |   Gold    | Platinum  |
+| ------------------------------ | :---: | :--: | :-------: | :-------: |
+| Chat                           |   5   |  10  | Unlimited | Unlimited |
+| Characters, debates, roleplays |   —   |  —   | Unlimited | Unlimited |
+| Business, vocab, story, travel |   —   |  —   |    20     | Unlimited |
+
+**Tools per day**
+
+| Tool     | Guest | Free | Gold | Platinum  |
+| -------- | :---: | :--: | :--: | :-------: |
+| Rephrase |   2   |  5   |  30  | Unlimited |
+| Hints    |   2   |  5   |  30  | Unlimited |
+
+`FEATURE_LIMITS` also lists vocabLookup, sessionSummary, debateScorecard, customCharacters, interview and pronunciation. These are priced but don't have routes yet.
+
+Daily counts are kept in Redis under `usage:<feature>:<userId>:<date>`, using the user's time zone.
+
+---
+
+## Rate limits
+
+Per IP address, on top of the plan limits:
+
+| Limiter   | Routes                                               | Limit             |
+| --------- | ---------------------------------------------------- | ----------------- |
+| auth      | register, login, Google, GitHub, guest upgrade       | 20 per 15 minutes |
+| guest     | create guest                                         | 3 per hour        |
+| otp       | forgot-password                                      | 3 per hour        |
+| verifyOtp | verify-otp                                           | 10 per 15 minutes |
+| chat      | all conversation routes                              | 15 per minute     |
+| assist    | feedback, translate, rephrase, hints, voice settings | 30 per minute     |
+| tts       | audio routes                                         | 90 per minute     |
+| support   | support messages                                     | 5 per hour        |
+| export    | data export                                          | 3 per hour        |
+
+---
+
+## Background jobs
+
+Run when `CRON_ENABLED` is on (the default in production):
+
+| Job             | When                         | What                                           |
+| --------------- | ---------------------------- | ---------------------------------------------- |
+| Word of the Day | 00:05 Asia/Kolkata           | Makes tomorrow's word                          |
+| Guest cleanup   | At start-up, then every hour | Deletes expired guest accounts and their chats |
+
+---
+
+## Project structure
+
+```text
+Lingo-server/
+├── docs/                   # STRUCTURE.md and README screenshots
+├── scripts/                # syncData, assignVoices, auditVoices, listRoutes
+└── src/
+    ├── index.ts            # Express setup, middleware, start-up, graceful shutdown
+    ├── ai/
+    │   ├── genaiClient.ts  # Gemini client with model fallback
+    │   └── prompts/        # One prompt builder per mode
+    ├── config/             # MongoDB and Redis connections
+    ├── data/seed/          # Characters, debates, roleplays, travels (JSON)
+    ├── middleware/         # Auth, guest blocking, rate limits
+    ├── modules/
+    │   ├── auth/           # Login, register, OAuth, guest, JWT, password reset
+    │   ├── characters/     # Model, list, chat
+    │   ├── conversations/  # Shared chat engine, history, hints, rephrase, sessions
+    │   ├── debates/        # Model, list, chat
+    │   ├── feedback/       # Grammar feedback
+    │   ├── payments/       # Razorpay
+    │   ├── progress/       # XP, streaks, progress stats
+    │   ├── roleplays/      # Model, list, chat
+    │   ├── support/        # Support messages
+    │   ├── translate/      # Translation
+    │   ├── travels/        # Model, list, chat
+    │   ├── tts/            # Kokoro service and worker, voices, voice settings
+    │   ├── users/          # User model, Redis cache, profile, export
+    │   └── word-of-day/    # Word of the Day
+    ├── routes/index.ts     # Every route in one place
+    ├── shared/             # Plans and limits, cron, guest cleanup, validation, templates
+    └── types/              # Express and shared types
+```
+
+See [docs/STRUCTURE.md](docs/STRUCTURE.md) for naming rules and where new code goes.
+
+---
+
+## Deployment
+
+1. `npm ci && npm run build`, then `npm start` (or `node build/index.js`).
+2. Set `NODE_ENV=production`. This makes cookies `Secure` and `SameSite=None`, turns on cron jobs, and loads the voice model at start-up.
+3. Set `REQUEST_URL` to the app's HTTPS URL exactly, with no trailing slash.
+4. **Memory:** plan for about 1 GB of RAM. The `fp32` voice model alone uses about 330 MB. On a small instance set `TTS_DTYPE=q8` (about 90 MB, slower).
+5. **Model download:** the voice model is downloaded on first use (about 326 MB for `fp32`). If your host starts from a clean disk on every deploy, this happens on every deploy. Keep the Hugging Face cache on a persistent disk if you can.
+6. **Audio cache:** keep `TTS_CACHE_DIR` on a persistent disk too, and clear it now and then with `npm run tts-cache:clear`.
+7. Point the Razorpay webhook at `https://<your-server>/api/payment/webhook` and set `RAZORPAY_WEBHOOK_SECRET`.
+8. Run one server process. Guest cleanup and cron jobs would run once per process if you ran several.
+
+---
+
+## Troubleshooting
+
+| Problem                                           | Fix                                                                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `MongooseServerSelectionError … 127.0.0.1:27017`  | MongoDB isn't running. Start it (`brew services start mongodb-community`), then type `rs` in the nodemon terminal                    |
+| Server exits saying `TOKEN_KEY must be set`       | Set `TOKEN_KEY` to a random string of 32+ characters                                                                                 |
+| The app can't log in (CORS error)                 | `REQUEST_URL` must match the app's URL exactly                                                                                       |
+| First voice reply takes several seconds           | The model is loading. Set `TTS_WARMUP=true` in development, or use `NODE_ENV=production`                                             |
+| Voice is slow on every reply                      | Check `TTS_DTYPE` is `fp32` and the server isn't short of CPU                                                                        |
+| A paid user still sees locked modes               | Check `subscriptionExpiresAt`. If you changed the plan in the database by hand, delete the Redis key `user:<id>`, or wait 10 minutes |
+| New characters, debates or roleplays don't appear | `db:sync` only imports travel scenarios today; add other items to the database directly                                              |
+
+---
+
+## Related
+
+- [Lingo](https://github.com/aman123k/Lingo): the Next.js app and PWA.

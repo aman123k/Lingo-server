@@ -8,6 +8,16 @@ import { Worker } from "worker_threads";
 
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 
+/**
+ * Model precision. "fp32" is about 2x faster than "q8" on CPUs (measured on an Apple M1:
+ * 4.1x vs 1.9x real time) but needs about 330 MB of RAM and disk instead of about 90 MB.
+ * Set TTS_DTYPE=q8 on servers with little memory.
+ */
+const ALLOWED_DTYPES = new Set(["fp32", "fp16", "q8", "q4", "q4f16"]);
+const MODEL_DTYPE = ALLOWED_DTYPES.has(process.env.TTS_DTYPE?.trim() ?? "")
+  ? process.env.TTS_DTYPE!.trim()
+  : "fp32";
+
 // Plain CommonJS so it runs the same under ts-node (dev) and compiled JS (prod).
 const WORKER_SOURCE = `
 const { parentPort, workerData } = require("worker_threads");
@@ -16,7 +26,7 @@ const { KokoroTTS } = require(workerData.kokoroPath);
 let ttsPromise = null;
 const load = () => {
   if (!ttsPromise) {
-    ttsPromise = KokoroTTS.from_pretrained(workerData.modelId, { dtype: "q8", device: "cpu" })
+    ttsPromise = KokoroTTS.from_pretrained(workerData.modelId, { dtype: workerData.dtype, device: "cpu" })
       .catch((err) => { ttsPromise = null; throw err; });
   }
   return ttsPromise;
@@ -88,6 +98,7 @@ const getWorker = (): Worker => {
     workerData: {
       kokoroPath: require.resolve("kokoro-js"),
       modelId: MODEL_ID,
+      dtype: MODEL_DTYPE,
     },
     // Keep the model's memory out of the main heap limits.
     resourceLimits: { maxOldGenerationSizeMb: 1024 },
