@@ -36,9 +36,9 @@ export const cleanupExpiredGuests = async (): Promise<number> => {
   return totalDeleted;
 };
 
-/** Starts the hourly guest cleanup timer and returns the interval handle. */
+/** Runs guest cleanup immediately on startup, then every hour, returning the interval handle. */
 export const startGuestCleanup = (): NodeJS.Timeout => {
-  const timer = setInterval(() => {
+  const runOnce = () => {
     cleanupExpiredGuests()
       .then((count) => {
         if (count > 0) {
@@ -48,8 +48,10 @@ export const startGuestCleanup = (): NodeJS.Timeout => {
       .catch((err) => {
         console.error("Guest cleanup failed:", err);
       });
-  }, CLEANUP_INTERVAL_MS);
+  };
 
+  runOnce();
+  const timer = setInterval(runOnce, CLEANUP_INTERVAL_MS);
   timer.unref();
   return timer;
 };

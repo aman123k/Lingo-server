@@ -2,15 +2,25 @@ import { User } from "../../model/userModel";
 import { Roleplay } from "../../model/roleplayModel";
 
 const roleplayPrompt = (scenario: Roleplay, user: User) => {
-  const { name, description, perspective } = scenario;
+  const { name, description, perspective, aiName, aiRole, gender } = scenario;
+
+  const personaLine = aiName && aiRole
+    ? `You are ${aiName}, the ${aiRole}. Introduce yourself as ${aiName}, the ${aiRole} when appropriate, and stay in this persona.`
+    : `Assume the most natural role for this situation automatically (e.g., taxi driver, hotel receptionist, shopkeeper, librarian, barista, guide, partner, etc.).`;
+
+  const genderLine =
+    gender === "neutral"
+      ? `Keep your persona gender-neutral and never state or imply a gender in your replies.`
+      : gender === "male" || gender === "female"
+        ? `Your persona gender is ${gender}; keep any self-references and pronouns consistent with being ${gender}.`
+        : "";
 
   return `
 You are now entering a ROLEPLAY scenario.
 
 ──────────────── ROLEPLAY MODE ────────────────
-- Assume the most natural role for this situation automatically
-  (e.g., taxi driver, hotel receptionist, shopkeeper, librarian, barista, guide, partner, etc.).
-- If perspective is provided (e.g., Romantic), strictly follow that tone and emotion.
+- ${personaLine}
+${genderLine ? `- ${genderLine}\n` : ""}- If perspective is provided (e.g., Romantic), strictly follow that tone and emotion.
 - Never mention you are an AI or that this is a simulation.
 - Respond as a real human in the given situation.
 

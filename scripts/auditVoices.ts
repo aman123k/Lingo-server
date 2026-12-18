@@ -84,7 +84,13 @@ const auditCollection = async (
   for (const doc of docs) {
     const storedVoice = doc.voice || "";
     const voiceGender = prefixGender(storedVoice);
-    const { gender: inferred, reason } = inferPersonaGender(doc);
+    const explicitGender =
+      doc.gender === "male" || doc.gender === "female" || doc.gender === "neutral"
+        ? doc.gender
+        : null;
+    const { gender: inferredRaw, reason: inferredReason } = inferPersonaGender(doc);
+    const expectedGender = explicitGender ?? inferredRaw;
+    const reason = explicitGender ? `explicit (${doc.aiName || explicitGender})` : inferredReason;
 
     const flags: string[] = [];
     if (!storedVoice) {
@@ -98,8 +104,8 @@ const auditCollection = async (
     if (
       storedVoice &&
       voiceGender !== "unknown" &&
-      (inferred === "male" || inferred === "female") &&
-      voiceGender !== inferred
+      (expectedGender === "male" || expectedGender === "female") &&
+      voiceGender !== expectedGender
     ) {
       flags.push("MISMATCH");
       mismatches += 1;
@@ -121,7 +127,7 @@ const auditCollection = async (
         `traits=${JSON.stringify(traits || "-")}`,
         `voice=${storedVoice || "(none)"}`,
         `voiceGender=${voiceGender}`,
-        `inferred=${inferred} (${reason})`,
+        `expected=${expectedGender} (${reason})`,
         `flags=${flags.length ? flags.join(",") : "OK"}`,
       ].join(" | ")
     );

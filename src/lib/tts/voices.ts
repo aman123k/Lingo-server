@@ -20,162 +20,50 @@ export interface VoiceOption {
   age: VoiceAge;
   energy: VoiceEnergy;
   warmth: VoiceWarmth;
-  /** Kokoro-js official overallGrade from VOICES.md / kokoro.cjs */
+  /** Kokoro-js official overallGrade from kokoro.cjs / VOICES.md */
   grade: string;
 }
 
 /**
- * Kokoro v1.0 voice catalog.
- * Grades and traits are from the official kokoro-js voice table (kokoro.cjs / VOICES.md):
- * - af_heart (Grade A, ❤️), af_bella (Grade A-, 🔥), af_nicole (Grade B-, 🎧),
- *   af_sarah (Grade C+), af_sky (Grade C-),
- *   am_michael (Grade C+), am_fenrir (Grade C+), am_puck (Grade C+), am_adam (Grade F+),
- *   bf_emma (Grade B-, 🚺), bf_isabella (Grade C), bm_george (Grade C), bm_lewis (Grade D+).
+ * Full Kokoro v1.0 28-voice catalog.
+ * Grades, genders, and languages match node_modules/kokoro-js/dist/kokoro.cjs.
  */
 export const VOICES: VoiceOption[] = [
-  {
-    id: "af_heart",
-    label: "Heart",
-    gender: "female",
-    accent: "US",
-    description: "Warm, natural American English tutor",
-    age: "adult",
-    energy: "calm",
-    warmth: "warm",
-    grade: "A",
-  },
-  {
-    id: "af_bella",
-    label: "Bella",
-    gender: "female",
-    accent: "US",
-    description: "Expressive and friendly American voice",
-    age: "young",
-    energy: "energetic",
-    warmth: "warm",
-    grade: "A-",
-  },
-  {
-    id: "af_nicole",
-    label: "Nicole",
-    gender: "female",
-    accent: "US",
-    description: "Calm, clear studio-style American voice",
-    age: "adult",
-    energy: "calm",
-    warmth: "crisp",
-    grade: "B-",
-  },
-  {
-    id: "af_sarah",
-    label: "Sarah",
-    gender: "female",
-    accent: "US",
-    description: "Conversational and articulate American voice",
-    age: "adult",
-    energy: "neutral",
-    warmth: "warm",
-    grade: "C+",
-  },
-  {
-    id: "af_sky",
-    label: "Sky",
-    gender: "female",
-    accent: "US",
-    description: "Bright, upbeat American voice",
-    age: "young",
-    energy: "energetic",
-    warmth: "warm",
-    grade: "C-",
-  },
-  {
-    id: "am_michael",
-    label: "Michael",
-    gender: "male",
-    accent: "US",
-    description: "Confident, measured American male voice",
-    age: "mature",
-    energy: "calm",
-    warmth: "crisp",
-    grade: "C+",
-  },
-  {
-    id: "am_fenrir",
-    label: "Fenrir",
-    gender: "male",
-    accent: "US",
-    description: "Rich, energetic American male voice",
-    age: "adult",
-    energy: "energetic",
-    warmth: "crisp",
-    grade: "C+",
-  },
-  {
-    id: "am_puck",
-    label: "Puck",
-    gender: "male",
-    accent: "US",
-    description: "Light, lively American male voice",
-    age: "young",
-    energy: "energetic",
-    warmth: "warm",
-    grade: "C+",
-  },
-  {
-    id: "am_adam",
-    label: "Adam",
-    gender: "male",
-    accent: "US",
-    description: "Deep, steady American male voice",
-    age: "mature",
-    energy: "calm",
-    warmth: "neutral",
-    grade: "F+",
-  },
-  {
-    id: "bf_emma",
-    label: "Emma",
-    gender: "female",
-    accent: "UK",
-    description: "Crisp, welcoming British female voice",
-    age: "adult",
-    energy: "neutral",
-    warmth: "crisp",
-    grade: "B-",
-  },
-  {
-    id: "bf_isabella",
-    label: "Isabella",
-    gender: "female",
-    accent: "UK",
-    description: "Polished, gentle British female voice",
-    age: "adult",
-    energy: "calm",
-    warmth: "warm",
-    grade: "C",
-  },
-  {
-    id: "bm_george",
-    label: "George",
-    gender: "male",
-    accent: "UK",
-    description: "Classic, articulate British male voice",
-    age: "mature",
-    energy: "calm",
-    warmth: "crisp",
-    grade: "C",
-  },
-  {
-    id: "bm_lewis",
-    label: "Lewis",
-    gender: "male",
-    accent: "UK",
-    description: "Relaxed, friendly British male voice",
-    age: "adult",
-    energy: "neutral",
-    warmth: "warm",
-    grade: "D+",
-  },
+  // ── US Female (af_) ──
+  { id: "af_heart", label: "Heart", gender: "female", accent: "US", description: "Warm, natural American English tutor", age: "adult", energy: "calm", warmth: "warm", grade: "A" },
+  { id: "af_bella", label: "Bella", gender: "female", accent: "US", description: "Expressive and friendly American voice", age: "young", energy: "energetic", warmth: "warm", grade: "A-" },
+  { id: "af_nicole", label: "Nicole", gender: "female", accent: "US", description: "Calm, clear studio-style American voice", age: "adult", energy: "calm", warmth: "crisp", grade: "B-" },
+  { id: "af_aoede", label: "Aoede", gender: "female", accent: "US", description: "Poised, melodic American female voice", age: "adult", energy: "calm", warmth: "warm", grade: "C+" },
+  { id: "af_kore", label: "Kore", gender: "female", accent: "US", description: "Clear, poised American female voice", age: "young", energy: "neutral", warmth: "crisp", grade: "C+" },
+  { id: "af_sarah", label: "Sarah", gender: "female", accent: "US", description: "Conversational and articulate American voice", age: "adult", energy: "neutral", warmth: "warm", grade: "C+" },
+  { id: "af_alloy", label: "Alloy", gender: "female", accent: "US", description: "Balanced, neutral American female voice", age: "adult", energy: "neutral", warmth: "neutral", grade: "C" },
+  { id: "af_nova", label: "Nova", gender: "female", accent: "US", description: "Bright, modern American female voice", age: "young", energy: "energetic", warmth: "crisp", grade: "C" },
+  { id: "af_sky", label: "Sky", gender: "female", accent: "US", description: "Bright, upbeat American voice", age: "young", energy: "energetic", warmth: "warm", grade: "C-" },
+  { id: "af_jessica", label: "Jessica", gender: "female", accent: "US", description: "Casual, direct American female voice", age: "young", energy: "neutral", warmth: "neutral", grade: "D" },
+  { id: "af_river", label: "River", gender: "female", accent: "US", description: "Soft, relaxed American female voice", age: "adult", energy: "calm", warmth: "warm", grade: "D" },
+
+  // ── US Male (am_) ──
+  { id: "am_michael", label: "Michael", gender: "male", accent: "US", description: "Confident, measured American male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "C+" },
+  { id: "am_fenrir", label: "Fenrir", gender: "male", accent: "US", description: "Rich, energetic American male voice", age: "adult", energy: "energetic", warmth: "crisp", grade: "C+" },
+  { id: "am_puck", label: "Puck", gender: "male", accent: "US", description: "Light, lively American male voice", age: "young", energy: "energetic", warmth: "warm", grade: "C+" },
+  { id: "am_echo", label: "Echo", gender: "male", accent: "US", description: "Steady, resonant American male voice", age: "adult", energy: "neutral", warmth: "neutral", grade: "D" },
+  { id: "am_eric", label: "Eric", gender: "male", accent: "US", description: "Clear, everyday American male voice", age: "adult", energy: "neutral", warmth: "warm", grade: "D" },
+  { id: "am_liam", label: "Liam", gender: "male", accent: "US", description: "Youthful, approachable American male voice", age: "young", energy: "energetic", warmth: "warm", grade: "D" },
+  { id: "am_onyx", label: "Onyx", gender: "male", accent: "US", description: "Deep, commanding American male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "D" },
+  { id: "am_santa", label: "Santa", gender: "male", accent: "US", description: "Jolly, warm, mature Santa voice", age: "mature", energy: "calm", warmth: "warm", grade: "D-" },
+  { id: "am_adam", label: "Adam", gender: "male", accent: "US", description: "Deep, steady American male voice", age: "mature", energy: "calm", warmth: "neutral", grade: "F+" },
+
+  // ── UK Female (bf_) ──
+  { id: "bf_emma", label: "Emma", gender: "female", accent: "UK", description: "Crisp, welcoming British female voice", age: "adult", energy: "neutral", warmth: "crisp", grade: "B-" },
+  { id: "bf_isabella", label: "Isabella", gender: "female", accent: "UK", description: "Polished, gentle British female voice", age: "adult", energy: "calm", warmth: "warm", grade: "C" },
+  { id: "bf_alice", label: "Alice", gender: "female", accent: "UK", description: "Bright, articulate British female voice", age: "young", energy: "neutral", warmth: "crisp", grade: "D" },
+  { id: "bf_lily", label: "Lily", gender: "female", accent: "UK", description: "Soft, friendly British female voice", age: "young", energy: "calm", warmth: "warm", grade: "D" },
+
+  // ── UK Male (bm_) ──
+  { id: "bm_george", label: "George", gender: "male", accent: "UK", description: "Classic, articulate British male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "C" },
+  { id: "bm_fable", label: "Fable", gender: "male", accent: "UK", description: "Dramatic, resonant British male voice", age: "mature", energy: "calm", warmth: "crisp", grade: "C" },
+  { id: "bm_lewis", label: "Lewis", gender: "male", accent: "UK", description: "Relaxed, friendly British male voice", age: "adult", energy: "neutral", warmth: "warm", grade: "D+" },
+  { id: "bm_daniel", label: "Daniel", gender: "male", accent: "UK", description: "Crisp, formal British male voice", age: "adult", energy: "neutral", warmth: "crisp", grade: "D" },
 ];
 
 export type VoiceId = (typeof VOICES)[number]["id"];
@@ -223,7 +111,9 @@ const GRADE_BONUS: Record<string, number> = {
   "C+": 2.5,
   C: 2,
   "C-": 1.5,
-  "D+": 1,
+  "D+": 1.2,
+  D: 1,
+  "D-": 0.5,
   "F+": 0,
 };
 
@@ -238,15 +128,22 @@ export interface PersonaInput {
   gender?: PersonaGender;
 }
 
+export interface PickVoiceOptions {
+  roundRobinCounters?: Map<string, number>;
+  usageCounts?: Map<string, number>;
+  maxUsesPerVoice?: number;
+}
+
 /**
- * Scores every voice matching `persona.gender` against the persona's traits, role,
- * speakingStyle, and backstory, returning `{ voice, speed, reasons }`.
- * `roundRobinCounters` spreads equal-scoring candidates across personas.
+ * Scores every voice matching `persona.gender` against the persona's origin, traits,
+ * role, speakingStyle, and backstory. Supports special-case matching and max-use caps.
  */
 export const pickVoiceForPersona = (
   persona: PersonaInput,
-  roundRobinCounters?: Map<string, number>
+  options: PickVoiceOptions = {}
 ): { voice: VoiceId; speed: number; reasons: string[] } => {
+  const { roundRobinCounters, usageCounts, maxUsesPerVoice } = options;
+  const name = (persona.name || "").trim();
   const text = [
     persona.name,
     persona.role,
@@ -260,102 +157,171 @@ export const pickVoiceForPersona = (
     .join(" ")
     .toLowerCase();
 
-  const desiredAges = new Set<VoiceAge>();
-  const desiredEnergies = new Set<VoiceEnergy>();
-  const desiredWarmths = new Set<VoiceWarmth>();
-  let desiredAccent: "US" | "UK" | null = null;
-  const reasons: string[] = [];
-  const speedAdjustments: number[] = [];
-
-  if (
-    /\b(wise|elderly|professor|grandfather|grandmother|sage|philosophical|ancient|all-father|saint|monk|mystical|meditative|polymath)\b/i.test(
-      text
-    )
-  ) {
-    desiredAges.add("mature");
-    desiredEnergies.add("calm");
-    speedAdjustments.push(0.9);
-    reasons.push("wise/mature -> mature+calm @0.9");
-  }
-
-  if (
-    /\b(cheerful|energetic|young|student|jolly|playful|youthful|upbeat|spirited|enthusiastic|lively)\b/i.test(
-      text
-    )
-  ) {
-    desiredAges.add("young");
-    desiredEnergies.add("energetic");
-    speedAdjustments.push(1.05);
-    reasons.push("cheerful/young -> young+energetic @1.05");
-  }
-
-  if (
-    /\b(formal|british|london|oxford|heathrow|aristocrat|gentleman|lady|queen|king|sir|lord|duke|holmes|sherlock|shakespeare|polite|dignified|royal|maratha|noble)\b/i.test(
-      text
-    )
-  ) {
-    desiredAccent = "UK";
-    desiredWarmths.add("crisp");
-    speedAdjustments.push(0.95);
-    reasons.push("formal/UK -> UK+crisp @0.95");
-  }
-
-  if (
-    /\b(friendly|coach|teacher|kind|caring|generous|compassionate|helpful|guide|warm|devout|hopeful)\b/i.test(
-      text
-    )
-  ) {
-    desiredWarmths.add("warm");
-    speedAdjustments.push(1.0);
-    reasons.push("friendly/warm -> warm @1.0");
-  }
-
-  if (
-    /\b(villain|stern|strict|ruthless|dangerous|fierce|vengeful|cold|manipulative|narcissistic|warrior|powerful|mighty|commander|strategic|disciplined)\b/i.test(
-      text
-    )
-  ) {
-    desiredWarmths.add("crisp");
-    desiredEnergies.add("calm");
-    speedAdjustments.push(0.9);
-    reasons.push("stern/powerful -> crisp+calm @0.9");
-  }
-
-  const speed = clampPersonaSpeed(
-    speedAdjustments.length > 0
-      ? speedAdjustments.reduce((a, b) => a + b, 0) / speedAdjustments.length
-      : 1.0
-  );
-
   const allowedGenders =
     persona.gender === "male" || persona.gender === "female"
       ? [persona.gender]
       : ["female", "male"];
 
-  const candidates = VOICES.filter((v) => allowedGenders.includes(v.gender));
+  const allCandidates = VOICES.filter((v) => allowedGenders.includes(v.gender));
+  const underCap =
+    maxUsesPerVoice && usageCounts
+      ? allCandidates.filter((v) => (usageCounts.get(v.id) ?? 0) < maxUsesPerVoice)
+      : allCandidates;
+  const pool = underCap.length > 0 ? underCap : allCandidates;
 
-  const scored = candidates.map((v) => {
-    let score = GRADE_BONUS[v.grade] ?? 1;
-    if (desiredAges.has(v.age)) score += 3;
-    if (desiredEnergies.has(v.energy)) score += 3;
-    if (desiredWarmths.has(v.warmth)) score += 3;
-    if (desiredAccent && v.accent === desiredAccent) score += 4;
-    return { voice: v, score };
-  });
+  const pickFromPreferred = (
+    preferredIds: string[],
+    speed: number,
+    reason: string
+  ): { voice: VoiceId; speed: number; reasons: string[] } => {
+    const valid = preferredIds
+      .map((id) => pool.find((v) => v.id === id))
+      .filter((v): v is VoiceOption => Boolean(v));
+    if (valid.length > 0) {
+      const key = `special:${reason}`;
+      const count = roundRobinCounters?.get(key) ?? 0;
+      roundRobinCounters?.set(key, count + 1);
+      const chosen = valid[count % valid.length]!;
+      usageCounts?.set(chosen.id, (usageCounts.get(chosen.id) ?? 0) + 1);
+      return { voice: chosen.id, speed: clampPersonaSpeed(speed), reasons: [reason] };
+    }
+    // Fall through to general scoring if all preferred are at cap
+    return scoreAndPick();
+  };
 
-  scored.sort((a, b) => b.score - a.score);
-  const topScore = scored[0]?.score ?? 0;
-  const tied = scored.filter((s) => topScore - s.score <= 0.5);
-  const bucketKey = `${persona.gender || "neutral"}:${reasons.join("|")}`;
-  const count = roundRobinCounters?.get(bucketKey) ?? 0;
-  roundRobinCounters?.set(bucketKey, count + 1);
-  const chosen = tied[count % tied.length]!.voice;
-
-  if (reasons.length === 0) {
-    reasons.push(`default quality match (${chosen.grade})`);
+  // Special cases
+  if (/\bsanta\b/i.test(name)) {
+    return pickFromPreferred(["am_santa"], 0.95, "special: Santa Claus -> am_santa @0.95");
+  }
+  if (/\b(spider-?man|peter parker)\b/i.test(name)) {
+    return pickFromPreferred(
+      ["am_puck", "am_liam"],
+      1.05,
+      "special: young US hero -> am_puck/am_liam @1.05"
+    );
+  }
+  if (/\b(thor|odin|ra|shiva|maharana pratap|shivaji)\b/i.test(name)) {
+    return pickFromPreferred(
+      ["am_onyx", "bm_fable", "am_michael"],
+      0.92,
+      "special: mighty god/warrior -> am_onyx/bm_fable/am_michael @0.92"
+    );
+  }
+  if (/\b(socrates|jesus|ashoka)\b/i.test(name)) {
+    return pickFromPreferred(
+      ["am_michael", "bm_george", "am_echo"],
+      0.92,
+      "special: wise teacher -> calm mature @0.92"
+    );
   }
 
-  return { voice: chosen.id, speed, reasons };
+  function scoreAndPick(): { voice: VoiceId; speed: number; reasons: string[] } {
+    const desiredAges = new Set<VoiceAge>();
+    const desiredEnergies = new Set<VoiceEnergy>();
+    const desiredWarmths = new Set<VoiceWarmth>();
+    let desiredAccent: "US" | "UK" | null = null;
+    const reasons: string[] = [];
+    const speedAdjustments: number[] = [];
+
+    // Origin-based accent (only British/English -> UK, American -> US, others -> any accent)
+    if (
+      /\b(british|english|london|oxford|england|heathrow|sherlock|holmes|shakespeare|butler)\b/i.test(
+        text
+      )
+    ) {
+      desiredAccent = "UK";
+      desiredWarmths.add("crisp");
+      speedAdjustments.push(0.95);
+      reasons.push("origin: British -> UK+crisp @0.95");
+    } else if (
+      /\b(american|usa|united states|new york|homelander|spider-?man|elon musk|starlight|billy butcher|butcher|death valley)\b/i.test(
+        text
+      )
+    ) {
+      desiredAccent = "US";
+      reasons.push("origin: American -> US");
+    }
+
+    if (
+      /\b(wise|elderly|professor|grandfather|grandmother|sage|philosophical|ancient|saint|monk|mystical|meditative|polymath)\b/i.test(
+        text
+      )
+    ) {
+      desiredAges.add("mature");
+      desiredEnergies.add("calm");
+      speedAdjustments.push(0.92);
+      reasons.push("wise/mature -> mature+calm @0.92");
+    }
+
+    if (
+      /\b(cheerful|energetic|young|student|jolly|playful|youthful|upbeat|spirited|enthusiastic|lively)\b/i.test(
+        text
+      )
+    ) {
+      desiredAges.add("young");
+      desiredEnergies.add("energetic");
+      speedAdjustments.push(1.05);
+      reasons.push("cheerful/young -> young+energetic @1.05");
+    }
+
+    if (
+      /\b(friendly|coach|teacher|kind|caring|generous|compassionate|helpful|guide|warm|devout|hopeful|gentle|polite)\b/i.test(
+        text
+      )
+    ) {
+      desiredWarmths.add("warm");
+      speedAdjustments.push(1.0);
+      reasons.push("friendly/warm -> warm @1.0");
+    }
+
+    if (
+      /\b(villain|stern|strict|ruthless|dangerous|fierce|vengeful|cold|manipulative|narcissistic|warrior|powerful|mighty|commander|strategic|disciplined)\b/i.test(
+        text
+      )
+    ) {
+      desiredWarmths.add("crisp");
+      desiredEnergies.add("calm");
+      speedAdjustments.push(0.92);
+      reasons.push("stern/powerful -> crisp+calm @0.92");
+    }
+
+    const speed = clampPersonaSpeed(
+      speedAdjustments.length > 0
+        ? speedAdjustments.reduce((a, b) => a + b, 0) / speedAdjustments.length
+        : 1.0
+    );
+
+    const scored = pool.map((v) => {
+      let score = GRADE_BONUS[v.grade] ?? 1;
+      if (desiredAges.has(v.age)) score += 3;
+      if (desiredEnergies.has(v.energy)) score += 3;
+      if (desiredWarmths.has(v.warmth)) score += 3;
+      if (desiredAccent && v.accent === desiredAccent) score += 5;
+      // Slight penalty for already-used voices so voices spread naturally
+      if (usageCounts) {
+        score -= (usageCounts.get(v.id) ?? 0) * 0.75;
+      }
+      return { voice: v, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    const topScore = scored[0]?.score ?? 0;
+    const tied = scored.filter((s) => topScore - s.score <= 0.5);
+    const bucketKey = `${persona.gender || "neutral"}:${reasons.join("|")}`;
+    const count = roundRobinCounters?.get(bucketKey) ?? 0;
+    roundRobinCounters?.set(bucketKey, count + 1);
+    const chosen = tied[count % tied.length]!.voice;
+
+    usageCounts?.set(chosen.id, (usageCounts.get(chosen.id) ?? 0) + 1);
+
+    if (reasons.length === 0) {
+      reasons.push(`tone/grade match (${chosen.grade})`);
+    }
+
+    return { voice: chosen.id, speed, reasons };
+  }
+
+  return scoreAndPick();
 };
 
 export interface VoicePreferences {
@@ -371,7 +337,7 @@ interface VoiceUser {
   voicePreferences?: VoicePreferences;
 }
 
-interface VoiceMessage {
+export interface VoiceMessage {
   conversationMode?: ConversationMode | string;
   characterId?: mongoose.Types.ObjectId | string | null;
   roleplayId?: mongoose.Types.ObjectId | string | null;
@@ -383,23 +349,20 @@ interface VoiceMessage {
 
 const PERSONA_MODES = new Set<string>(["character", "roleplay", "debate"]);
 
-interface PersonaLookupResult {
+export interface PersonaLookupResult {
   voice: VoiceId | null;
   speed: number | null;
   gender: PersonaGender | null;
+  personaData: PersonaInput | null;
 }
 
-const lookupPersona = async (
+const fetchPersona = async (
   message: VoiceMessage
 ): Promise<PersonaLookupResult> => {
   const mode = message.conversationMode;
-  let doc: {
-    voice?: string;
-    voiceProfile?: { voice?: string; speed?: number };
-    gender?: PersonaGender;
-  } | null = null;
-
-  const fields = "voice voiceProfile gender";
+  let doc: Record<string, any> | null = null;
+  const fields =
+    "name role speakingStyle personalityTraits backstory description perspective voice voiceProfile gender";
 
   if (mode === "character" && message.characterId) {
     doc = await characterModel
@@ -451,9 +414,39 @@ const lookupPersona = async (
     typeof rawSpeed === "number" && Number.isFinite(rawSpeed)
       ? clampPersonaSpeed(rawSpeed)
       : null;
-  const gender = doc?.gender ?? null;
+  const gender = (doc?.gender as PersonaGender | undefined) ?? null;
 
-  return { voice, speed, gender };
+  return {
+    voice,
+    speed,
+    gender,
+    personaData: doc
+      ? {
+          name: doc.name,
+          role: doc.role,
+          speakingStyle: doc.speakingStyle,
+          personalityTraits: doc.personalityTraits,
+          backstory: doc.backstory,
+          description: doc.description,
+          perspective: doc.perspective,
+          ...(gender ? { gender } : {}),
+        }
+      : null,
+  };
+};
+
+const lookupPersona = (
+  message: VoiceMessage,
+  personaCache?: Map<string, Promise<PersonaLookupResult>>
+): Promise<PersonaLookupResult> => {
+  if (!personaCache) return fetchPersona(message);
+  const key = `${message.conversationMode || ""}:${message.characterId || ""}:${message.roleplayId || ""}:${message.debateId || ""}:${message.travelId || ""}:${message.scenario || ""}:${message.topic || ""}`;
+  let promise = personaCache.get(key);
+  if (!promise) {
+    promise = fetchPersona(message);
+    personaCache.set(key, promise);
+  }
+  return promise;
 };
 
 const defaultSpeed = (): number => {
@@ -465,16 +458,16 @@ const defaultSpeed = (): number => {
 
 /**
  * Resolves the Kokoro voice and speed for a message on the server.
- * Hard rule: when a persona has an explicit gender ("male" | "female"), the returned
- * voice always matches that gender—even if `characterVoices` is off or `doc.voice` is mismatched.
+ * Accepts an optional per-request `personaCache` so history endpoints don't repeat DB lookups.
  */
 export const resolveVoice = async (
   user: VoiceUser,
-  message: VoiceMessage
+  message: VoiceMessage,
+  personaCache?: Map<string, Promise<PersonaLookupResult>>
 ): Promise<{ voice: VoiceId; speed: number; gender: PersonaGender | null }> => {
   const mode = (message.conversationMode as ConversationMode) || "chat";
   const modeDefault = MODE_DEFAULT_VOICES[mode] ?? DEFAULT_VOICE;
-  const persona = await lookupPersona(message);
+  const persona = await lookupPersona(message, personaCache);
 
   const plan = effectivePlan(user);
   const isPaid = plan === "gold" || plan === "platinum";
@@ -507,18 +500,20 @@ export const resolveVoice = async (
     voice = persona.voice ?? modeDefault;
   }
 
-  // Hard gender guard: ensure chosen voice matches persona's explicit gender
+  // Hard gender guard: if voice mismatches persona's explicit gender, pick best matching voice via pickVoiceForPersona
   if (persona.gender === "male" || persona.gender === "female") {
     const resolvedGender = getVoiceGender(voice);
     if (resolvedGender !== persona.gender) {
       console.warn(
-        `[TTS] Voice "${voice}" (${resolvedGender}) mismatched persona gender "${persona.gender}" in mode "${mode}"; selecting matching voice.`
+        `[TTS] Voice "${voice}" (${resolvedGender}) mismatched persona gender "${persona.gender}" in mode "${mode}"; picking matching voice.`
       );
       if (persona.voice && getVoiceGender(persona.voice) === persona.gender) {
         voice = persona.voice;
       } else {
-        const fallback = VOICES.find((v) => v.gender === persona.gender);
-        voice = fallback ? fallback.id : voice;
+        voice = pickVoiceForPersona({
+          ...(persona.personaData || {}),
+          gender: persona.gender,
+        }).voice;
       }
     }
   }

@@ -5,6 +5,7 @@ import { buildContents, generate, getLastConversations, AIMsg } from "./genaiCli
 import { DAILY_LIMITS, effectivePlan, MODE_LABELS } from "../plans";
 import { cleanSessionId } from "../validate";
 import { SafeUser } from "../userCache";
+import { resolveVoice } from "../tts/voices";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
@@ -31,6 +32,7 @@ export const getUsage = async (user: SafeUser, mode: ConversationMode): Promise<
     userId: user._id,
     conversationMode: mode,
     role: "user",
+    importedFromGuest: { $ne: true },
     timestamp: { $gte: startOfToday() },
   });
   return { used, limit, remaining: Math.max(0, limit - used), plan };
@@ -129,10 +131,17 @@ export const runConversation = async (req: Request, res: Response, options: RunO
       ? usage
       : { ...usage, used: usage.used + 1, remaining: Math.max(0, (usage.remaining ?? 0) - 1) };
 
+  const { voice, speed } = await resolveVoice(user, modelMsg);
+  const replyPayload = {
+    ...modelMsg.toObject(),
+    voice,
+    voiceKey: `${voice}-${speed}`,
+  };
+
   return res.status(200).json({
     status: true,
     message: SUCCESS_MESSAGES.CHAT_RESPONSE,
-    reply: modelMsg,
+    reply: replyPayload,
     userMessage: userMsg,
     usage: newUsage,
   });

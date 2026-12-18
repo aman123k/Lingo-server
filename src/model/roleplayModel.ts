@@ -5,6 +5,8 @@ interface Roleplay {
   description: string;
   imageUrl: string;
   perspective?: string;
+  aiName?: string;
+  aiRole?: string;
   gender?: "male" | "female" | "neutral";
   voice?: string;
   voiceProfile?: { voice: string; speed: number };
@@ -21,6 +23,8 @@ const roleplaySchema = new Schema<roleplayDocument>(
     description: { type: String, required: true, trim: true },
     imageUrl: { type: String, required: true, trim: true },
     perspective: { type: String, trim: true },
+    aiName: { type: String, trim: true },
+    aiRole: { type: String, trim: true },
     gender: { type: String, enum: ["male", "female", "neutral"] },
     voice: { type: String, trim: true },
     voiceProfile: {

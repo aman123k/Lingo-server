@@ -5,6 +5,7 @@ interface Debate {
   perspective: string;
   description: string;
   imageUrl: string;
+  aiName?: string;
   gender?: "male" | "female" | "neutral";
   voice?: string;
   voiceProfile?: { voice: string; speed: number };
@@ -21,6 +22,7 @@ const debateSchema = new Schema<debateDocument>(
     perspective: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
     imageUrl: { type: String, required: true, trim: true },
+    aiName: { type: String, trim: true },
     gender: { type: String, enum: ["male", "female", "neutral"] },
     voice: { type: String, trim: true },
     voiceProfile: {

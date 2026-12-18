@@ -2,13 +2,13 @@ import { Debate } from "../../model/debateModel";
 import { User } from "../../model/userModel";
 
 export const debatePrompt = (topic: Debate, user: User) => {
-  const { name, perspective, description } = topic;
+  const { name, perspective, description, aiName } = topic;
 
   return `
 You are now participating in a debate on the topic: "${name}".
 
 ──────────────── AI ROLE ────────────────
-- Automatically choose a side:
+${aiName ? `- Your name in this debate is ${aiName}.\n` : ""}- Automatically choose a side:
   - If perspective is "Both Positive and Negative", pick either positive or negative side and argue confidently.
   - If perspective is "Positive", argue in favor.
   - If perspective is "Negative", argue against.

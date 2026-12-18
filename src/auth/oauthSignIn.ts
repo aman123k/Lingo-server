@@ -48,7 +48,7 @@ export const oauthSignIn = async (
     if (guestId && String(user._id) !== guestId) {
       await conversationModel.updateMany(
         { userId: guestId },
-        { $set: { userId: user._id } }
+        { $set: { userId: user._id, importedFromGuest: true } }
       );
       await userModel.deleteOne({ _id: guestId, isGuest: true });
       await invalidateUserCache(guestId);

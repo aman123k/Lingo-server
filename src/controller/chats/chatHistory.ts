@@ -7,6 +7,7 @@ import { parseMode, scopeFilter, sessionFilter } from "../../lib/chatScope";
 import { cleanSessionId } from "../../lib/validate";
 import { getUsage } from "../../lib/ai/runConversation";
 import { SafeUser } from "../../lib/userCache";
+import { resolveVoice, PersonaLookupResult } from "../../lib/tts/voices";
 
 const chatHistory = async (req: Request, res: Response) => {
   try {
@@ -48,6 +49,14 @@ const chatHistory = async (req: Request, res: Response) => {
       getUsage(user, conversationMode),
     ]);
 
+    const personaCache = new Map<string, Promise<PersonaLookupResult>>();
+    const attachVoice = async (msg: any) => {
+      const plain = typeof msg?.toObject === "function" ? msg.toObject() : { ...msg };
+      if (plain.role !== "model") return plain;
+      const { voice, speed } = await resolveVoice(user, plain, personaCache);
+      return { ...plain, voice, voiceKey: `${voice}-${speed}` };
+    };
+
     // Start an empty conversation with the mode's welcome message.
     if (newest.length === 0 && page === 1) {
       const textScope = {
@@ -67,17 +76,21 @@ const chatHistory = async (req: Request, res: Response) => {
       return res.status(200).json({
         status: true,
         message: SUCCESS_MESSAGES.INITIALBOTMESSAGE,
-        data: [initialMessage],
+        data: [await attachVoice(initialMessage)],
         total: 1,
         chatSessionId,
         usage,
       });
     }
 
+    const messagesWithVoice = await Promise.all(
+      newest.reverse().map((msg) => attachVoice(msg))
+    );
+
     return res.status(200).json({
       status: true,
       message: SUCCESS_MESSAGES.OLDER_MESSAGE,
-      data: newest.reverse(), // oldest first
+      data: messagesWithVoice, // oldest first
       total,
       chatSessionId,
       usage,

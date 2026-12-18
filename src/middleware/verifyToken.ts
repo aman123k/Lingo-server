@@ -32,8 +32,13 @@ const verifyTokenMiddleware = async (req: Request, res: Response, next: NextFunc
     const payload = verifyToken(token);
     const user: SafeUser | null = payload ? await getCachedUser(payload._id) : null;
 
-    // Unknown user, or a token issued before the last logout / password change.
-    if (!payload || !user || (user.tokenVersion ?? 0) !== payload.v) {
+    const isExpiredGuest =
+      Boolean(user?.isGuest) &&
+      Boolean(user?.guestExpiresAt) &&
+      new Date(user!.guestExpiresAt).getTime() < Date.now();
+
+    // Unknown user, expired guest, or a token issued before the last logout / password change.
+    if (!payload || !user || isExpiredGuest || (user.tokenVersion ?? 0) !== payload.v) {
       clearAuthCookie(res);
       return res.status(401).json({
         status: false,

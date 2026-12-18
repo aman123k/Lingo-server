@@ -14,25 +14,88 @@ import { inferPersonaGender } from "./auditVoices";
 
 const isDryRun = process.argv.includes("--dry-run");
 
-const resolvePersonaGender = (
+const ROLEPLAY_PERSONAS: Record<
+  string,
+  { aiName: string; aiRole: string; gender: PersonaGender }
+> = {
+  "Booking a Taxi": { aiName: "Raj", aiRole: "taxi driver", gender: "male" },
+  "Booking a Hotel": { aiName: "Emma", aiRole: "hotel receptionist", gender: "female" },
+  "Grocery Shopping": { aiName: "Carlos", aiRole: "grocery clerk", gender: "male" },
+  "Visiting a Library": { aiName: "Clara", aiRole: "librarian", gender: "female" },
+  "Attending a Cooking Class": { aiName: "Marco", aiRole: "chef instructor", gender: "male" },
+  "Exploring a Market": { aiName: "Maya", aiRole: "market vendor", gender: "female" },
+  "Visiting a Café": { aiName: "Liam", aiRole: "barista", gender: "male" },
+  "Going to a Park": { aiName: "Sophie", aiRole: "park regular", gender: "female" },
+  "Attending a Festival": { aiName: "Noah", aiRole: "festival organizer", gender: "male" },
+  "Visiting a Hair Salon": { aiName: "Chloe", aiRole: "hair stylist", gender: "female" },
+  "Ordering Flowers": { aiName: "Oliver", aiRole: "florist", gender: "male" },
+  "Ordering a Birthday Cake": { aiName: "Hannah", aiRole: "bakery owner", gender: "female" },
+  "Visiting an Art Gallery": { aiName: "Julian", aiRole: "gallery curator", gender: "male" },
+  "Going on a Hiking Adventure": { aiName: "Elena", aiRole: "trail guide", gender: "female" },
+  "Attending a Concert": { aiName: "Marcus", aiRole: "concert usher", gender: "male" },
+  "Starlit Evening Date": { aiName: "Alex", aiRole: "dinner companion", gender: "neutral" },
+  "Romantic Café Encounter": { aiName: "Sam", aiRole: "café companion", gender: "neutral" },
+  "Sunset Beach Walk": { aiName: "Jordan", aiRole: "walking companion", gender: "neutral" },
+};
+
+const DEBATE_OPPONENTS: Array<{ aiName: string; gender: "male" | "female" }> = [
+  { aiName: "Michael", gender: "male" },
+  { aiName: "Sophia", gender: "female" },
+  { aiName: "David", gender: "male" },
+  { aiName: "Olivia", gender: "female" },
+  { aiName: "Daniel", gender: "male" },
+  { aiName: "Claire", gender: "female" },
+  { aiName: "Arthur", gender: "male" },
+  { aiName: "Rachel", gender: "female" },
+  { aiName: "Nathan", gender: "male" },
+  { aiName: "Victoria", gender: "female" },
+];
+
+const resolvePersonaFields = (
   label: string,
-  doc: Record<string, any>
-): { gender: PersonaGender | null; reason: string } => {
-  if (doc.gender === "male" || doc.gender === "female" || doc.gender === "neutral") {
-    return { gender: doc.gender, reason: "existing explicit gender" };
+  doc: Record<string, any>,
+  index: number
+): {
+  gender: PersonaGender | null;
+  aiName?: string;
+  aiRole?: string;
+  reason: string;
+} => {
+  if (label === "Roleplay") {
+    const mapped = ROLEPLAY_PERSONAS[doc.name];
+    if (mapped) {
+      return {
+        gender: mapped.gender,
+        aiName: mapped.aiName,
+        aiRole: mapped.aiRole,
+        reason: `roleplay persona (${mapped.aiName}, ${mapped.aiRole})`,
+      };
+    }
   }
 
   if (label === "Debate") {
-    return { gender: "neutral", reason: "debate topic (neutral AI moderator)" };
+    const opp = DEBATE_OPPONENTS[index % DEBATE_OPPONENTS.length]!;
+    return {
+      gender: doc.gender === "male" || doc.gender === "female" ? doc.gender : opp.gender,
+      aiName: doc.aiName || opp.aiName,
+      reason: `debate opponent (${doc.aiName || opp.aiName})`,
+    };
+  }
+
+  if (label === "Travel") {
+    return {
+      gender: "female",
+      reason: "Travel guide Jennifer",
+    };
+  }
+
+  if (doc.gender === "male" || doc.gender === "female" || doc.gender === "neutral") {
+    return { gender: doc.gender, reason: "existing explicit gender" };
   }
 
   const inferred = inferPersonaGender(doc);
   if (inferred.gender === "male" || inferred.gender === "female") {
     return { gender: inferred.gender, reason: inferred.reason };
-  }
-
-  if (label === "Travel" && /\bjennifer\b/i.test(doc.description || "")) {
-    return { gender: "female", reason: "Travel guide Jennifer" };
   }
 
   return { gender: null, reason: "ambiguous (manual review)" };
@@ -42,21 +105,31 @@ const assignForCollection = async (
   label: string,
   model: mongoose.Model<any>,
   roundRobin: Map<string, number>,
-  manualReview: Array<{ collection: string; name: string; reason: string }>
+  manualReview: Array<{ collection: string; name: string; reason: string }>,
+  maxUsesPerVoice?: number
 ) => {
   const docs = (await model.find({}).lean()) as Record<string, any>[];
+  const usageCounts = new Map<string, number>();
   let updated = 0;
 
   console.log(`\n=== ${label} (${docs.length})${isDryRun ? " [DRY RUN]" : ""} ===`);
-  for (const doc of docs) {
+  for (let i = 0; i < docs.length; i++) {
+    const doc = docs[i]!;
     if (doc.voiceLocked) {
+      if (doc.voice) {
+        usageCounts.set(doc.voice, (usageCounts.get(doc.voice) ?? 0) + 1);
+      }
       console.log(
         `${doc.name} | locked | voice=${doc.voice || "(none)"} | skipped (voiceLocked=true)`
       );
       continue;
     }
 
-    const { gender, reason: genderReason } = resolvePersonaGender(label, doc);
+    const { gender, aiName, aiRole, reason: genderReason } = resolvePersonaFields(
+      label,
+      doc,
+      i
+    );
     if (!gender) {
       manualReview.push({
         collection: label,
@@ -69,7 +142,7 @@ const assignForCollection = async (
     const { voice, speed, reasons } = pickVoiceForPersona(
       {
         name: doc.name,
-        role: doc.role,
+        role: aiRole || doc.role,
         speakingStyle: doc.speakingStyle,
         personalityTraits: doc.personalityTraits,
         backstory: doc.backstory,
@@ -77,12 +150,18 @@ const assignForCollection = async (
         perspective: doc.perspective,
         gender: effectiveGender,
       },
-      roundRobin
+      {
+        roundRobinCounters: roundRobin,
+        usageCounts,
+        ...(maxUsesPerVoice !== undefined ? { maxUsesPerVoice } : {}),
+      }
     );
 
     const traitsLabel = Array.isArray(doc.personalityTraits)
       ? doc.personalityTraits.slice(0, 3).join(", ")
-      : doc.perspective || "-";
+      : aiName
+        ? `${aiName}${aiRole ? ` (${aiRole})` : ""}`
+        : doc.perspective || "-";
 
     console.log(
       `${doc.name} | ${gender ?? "UNSET"} (${genderReason}) | ${traitsLabel} -> ${voice} | ${speed}x | ${reasons.join("; ")}`
@@ -93,9 +172,9 @@ const assignForCollection = async (
         voice,
         voiceProfile: { voice, speed },
       };
-      if (gender) {
-        updateSet.gender = gender;
-      }
+      if (gender) updateSet.gender = gender;
+      if (aiName) updateSet.aiName = aiName;
+      if (aiRole) updateSet.aiRole = aiRole;
       await model.updateOne({ _id: doc._id }, { $set: updateSet });
       updated += 1;
     }
@@ -114,9 +193,9 @@ const run = async () => {
   const roundRobin = new Map<string, number>();
   const manualReview: Array<{ collection: string; name: string; reason: string }> = [];
 
-  await assignForCollection("Character", characterModel, roundRobin, manualReview);
-  await assignForCollection("Roleplay", roleplayModel, roundRobin, manualReview);
-  await assignForCollection("Debate", debateModel, roundRobin, manualReview);
+  await assignForCollection("Character", characterModel, roundRobin, manualReview, 3);
+  await assignForCollection("Roleplay", roleplayModel, roundRobin, manualReview, 3);
+  await assignForCollection("Debate", debateModel, roundRobin, manualReview, 3);
   await assignForCollection("Travel", travelModel, roundRobin, manualReview);
 
   if (manualReview.length > 0) {
