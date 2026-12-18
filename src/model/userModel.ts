@@ -15,6 +15,13 @@ interface User {
   practiceFrequency: string;
   subscriptionPlan: "free" | "gold" | "platinum";
   subscriptionExpiresAt?: Date | null;
+  isGuest?: boolean;
+  guestExpiresAt?: Date | null;
+  voicePreferences?: {
+    tutorVoice?: string;
+    speed?: number;
+    characterVoices?: boolean;
+  };
   // Incremented on logout / password change to revoke every previously issued token.
   tokenVersion: number;
   createdAt: Date;
@@ -47,6 +54,13 @@ const userSchema = new Schema<userDocument>({
     default: "free",
   },
   subscriptionExpiresAt: { type: Date, default: null },
+  isGuest: { type: Boolean, default: false },
+  guestExpiresAt: { type: Date, default: null },
+  voicePreferences: {
+    tutorVoice: { type: String, trim: true },
+    speed: { type: Number },
+    characterVoices: { type: Boolean, default: true },
+  },
   tokenVersion: { type: Number, default: 0 },
   isSurveyComplete: { type: Boolean, required: true },
   createdAt: {

@@ -4,6 +4,9 @@ import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
 import { userModel } from "../../model/userModel";
 import { normalizeEmail } from "../../lib/validate";
 import { startSession } from "../../lib/session";
+import { conversationModel } from "../../model/conversationModel";
+import { invalidateUserCache } from "../../lib/userCache";
+import { readGuestIdFromRequest } from "./guestAuth";
 
 // Compared against when the user doesn't exist, so response time doesn't reveal whether an email is registered.
 const DUMMY_HASH = bcrypt.hashSync("lingo-timing-equaliser", 10);
@@ -37,6 +40,16 @@ const loginUser = async (req: Request, res: Response) => {
         status: false,
         message: ERROR_MESSAGES.INVALID_CREDENTIALS,
       });
+    }
+
+    const guestId = await readGuestIdFromRequest(req);
+    if (guestId && String(user._id) !== guestId) {
+      await conversationModel.updateMany(
+        { userId: guestId },
+        { $set: { userId: user._id } }
+      );
+      await userModel.deleteOne({ _id: guestId, isGuest: true });
+      await invalidateUserCache(guestId);
     }
 
     startSession(res, user);

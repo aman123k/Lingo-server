@@ -112,11 +112,14 @@ const encodeWav = (samples: Float32Array, sampleRate: number): Buffer => {
   return buffer;
 };
 
-const getTtsConfig = () => {
-  const voice = process.env.TTS_VOICE?.trim() || "af_heart";
-  const parsedSpeed = Number(process.env.TTS_SPEED ?? "1.0");
-  const speed =
-    Number.isFinite(parsedSpeed) && parsedSpeed > 0 ? parsedSpeed : 1.0;
+const getTtsConfig = (options?: { voice?: string; speed?: number }) => {
+  const voice =
+    options?.voice?.trim() || process.env.TTS_VOICE?.trim() || "af_heart";
+  const rawSpeed =
+    options?.speed !== undefined
+      ? options.speed
+      : Number(process.env.TTS_SPEED ?? "1.0");
+  const speed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1.0;
   const cacheDir = path.resolve(
     process.env.TTS_CACHE_DIR?.trim() || "./tts-cache"
   );
@@ -127,13 +130,16 @@ const getTtsConfig = () => {
  * Synthesizes speech for `text` into a WAV Buffer, caching results on disk
  * by sha256(voice + speed + text). Generation runs one job at a time in a worker thread.
  */
-export const synthesize = async (text: string): Promise<Buffer> => {
+export const synthesize = async (
+  text: string,
+  options?: { voice?: string; speed?: number }
+): Promise<Buffer> => {
   const cleaned = cleanTtsText(text);
   if (!cleaned) {
     throw new Error("No speakable text after sanitization");
   }
 
-  const { voice, speed, cacheDir } = getTtsConfig();
+  const { voice, speed, cacheDir } = getTtsConfig(options);
   const hash = crypto
     .createHash("sha256")
     .update(`${voice}|${speed}|${cleaned}`)

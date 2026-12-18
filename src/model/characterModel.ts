@@ -8,6 +8,10 @@ interface Character {
   interests: string[];
   imageUrl: string;
   speakingStyle?: string;
+  gender?: "male" | "female" | "neutral";
+  voice?: string;
+  voiceProfile?: { voice: string; speed: number };
+  voiceLocked?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +27,13 @@ const characterSchema = new Schema<characterDocument>(
     interests: { type: [String], required: true, default: [] },
     imageUrl: { type: String, required: true, trim: true },
     speakingStyle: { type: String, trim: true },
+    gender: { type: String, enum: ["male", "female", "neutral"] },
+    voice: { type: String, trim: true },
+    voiceProfile: {
+      voice: { type: String, trim: true },
+      speed: { type: Number },
+    },
+    voiceLocked: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
   },

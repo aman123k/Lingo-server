@@ -55,6 +55,13 @@ export const ERROR_MESSAGES = {
   PAYMENT_NOT_CONFIGURED: "Payments are not configured on the server.",
   PAYMENT_INVALID: "Payment verification failed.",
   PAYMENT_ORDER_UNKNOWN: "This payment order was not found or has expired.",
+  VOICE_PAID_ONLY: "Voice choice is a paid feature",
+  INVALID_VOICE: "Please choose a valid voice from the catalog.",
+  INVALID_SPEED: "Please choose a valid playback speed (0.8 to 1.2).",
+  INVALID_CHARACTER_VOICES: "characterVoices must be a boolean.",
+  GUEST_ACTION_BLOCKED: "Create a free account to use this",
+  GUEST_BUSY: "Guest access is busy, please sign up",
+  GUEST_ONLY: "Only guest accounts can be upgraded here.",
 };
 
 export const SUCCESS_MESSAGES = {
@@ -81,4 +88,5 @@ export const SUCCESS_MESSAGES = {
     "Feedback and correction generated successfully",
   CONTACT_REQUEST_SUCCESS:
     "Support request submitted successfully. We'll get back to you soon!",
+  VOICE_UPDATED: "Voice updated",
 };

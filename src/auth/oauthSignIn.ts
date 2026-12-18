@@ -4,6 +4,8 @@ import { userModel } from "../model/userModel";
 import { pickSurvey } from "../lib/validate";
 import { startSession } from "../lib/session";
 import { invalidateUserCache } from "../lib/userCache";
+import { conversationModel } from "../model/conversationModel";
+import { readGuestIdFromRequest } from "../controller/user/guestAuth";
 
 type Provider = "GOOGLE" | "GITHUB";
 
@@ -25,6 +27,7 @@ export const oauthSignIn = async (
       ? SUCCESS_MESSAGES.GOOGLE_LOGIN_SUCCESS
       : SUCCESS_MESSAGES.GITHUB_LOGIN_SUCCESS;
 
+  const guestId = await readGuestIdFromRequest(req);
   const user = await userModel.findOne({ email });
 
   if (user) {
@@ -41,12 +44,52 @@ export const oauthSignIn = async (
       await invalidateUserCache(String(user._id));
     }
 
+    // Merge guest conversations into the existing account and remove the guest user.
+    if (guestId && String(user._id) !== guestId) {
+      await conversationModel.updateMany(
+        { userId: guestId },
+        { $set: { userId: user._id } }
+      );
+      await userModel.deleteOne({ _id: guestId, isGuest: true });
+      await invalidateUserCache(guestId);
+    }
+
     startSession(res, user);
     return res.status(200).json({
       status: true,
       message: successMessage,
       route: user.isSurveyComplete ? "/" : "/survey",
     });
+  }
+
+  // Convert the guest user in place so their chat history is preserved.
+  if (guestId) {
+    const converted = await userModel.findByIdAndUpdate(
+      guestId,
+      {
+        $set: {
+          name: name || email.split("@")[0],
+          email,
+          loginWith: provider,
+          isGuest: false,
+          isSurveyComplete: true,
+          ...survey,
+          subscriptionPlan: "free",
+        },
+        $unset: { guestExpiresAt: "" },
+        $inc: { tokenVersion: 1 },
+      },
+      { new: true }
+    );
+    if (converted) {
+      await invalidateUserCache(guestId);
+      startSession(res, converted);
+      return res.status(200).json({
+        status: true,
+        message: SUCCESS_MESSAGES.REGISTER_SUCCESS,
+        route: "/",
+      });
+    }
   }
 
   const newUser = await userModel.create({

@@ -10,7 +10,7 @@ export type AIMsg = { role: AIMsgRole; content: string };
  * Override with comma-separated lists in GEMINI_CHAT_MODELS / GEMINI_UTILITY_MODELS
  * when Google retires or adds models — no code change needed.
  *
- * - chat: conversational replies (quality matters) → Gemini 3.8 Flash first.
+ * - chat: conversational replies → Flash-Lite first (fast), bigger models as fallbacks.
  * - utility: translation + grammar feedback (speed matters) → Flash-Lite first.
  */
 const modelsFromEnv = (name: string, fallback: string[]) => {
@@ -23,16 +23,15 @@ const modelsFromEnv = (name: string, fallback: string[]) => {
 
 const MODEL_CHAINS = {
   chat: () =>
-    modelsFromEnv("GEMINI_CHAT_MODELS", ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]),
+    modelsFromEnv("GEMINI_CHAT_MODELS", ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]),
   utility: () =>
     modelsFromEnv("GEMINI_UTILITY_MODELS", ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"]),
 };
 
-// gemini-3.8-flash does not accept MINIMAL, so chat uses LOW everywhere in its chain.
-const THINKING = {
-  chat: ThinkingLevel.LOW,
-  utility: ThinkingLevel.MINIMAL,
-};
+// Minimal thinking keeps replies fast (Flash-Lite answers in ~1.5 s; 3.8 Flash took 10-20 s in tests).
+// gemini-3.8-flash does not accept MINIMAL, so it gets LOW.
+const thinkingFor = (model: string) =>
+  model.startsWith("gemini-3.8") ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL;
 
 const MAX_OUTPUT_TOKENS = {
   chat: 1024,
@@ -52,7 +51,7 @@ const getClient = () => {
 };
 
 // Errors worth retrying on the next model: rate limit, overload, server error, or retired model.
-const RETRYABLE_STATUS = new Set([404, 429, 500, 503]);
+const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504]);
 
 // Getting the last conversation messages, with optional extra filters (e.g. character, topic)
 export const getLastConversations = async (
@@ -110,16 +109,21 @@ export const generate = async (
 ): Promise<string> => {
   const ai = getClient();
   let lastError: unknown;
+  const deadline = Date.now() + TOTAL_BUDGET_MS[kind];
 
   // Two passes over the model chain: Google's free tier often returns 503 ("model overloaded")
   // for a few seconds at a time, so after every model fails we pause briefly and try once more.
   for (let pass = 0; pass < 2; pass++) {
     if (pass > 0) {
+      if (Date.now() + 1500 + 5_000 > deadline) break;
       await sleep(1500);
       console.warn(`All Gemini ${kind} models were busy; retrying once.`);
     }
 
     for (const model of MODEL_CHAINS[kind]()) {
+      const remaining = deadline - Date.now();
+      // Not enough time left for a useful attempt: stop instead of keeping the user waiting.
+      if (remaining < 5_000) break;
       try {
         const response = await ai.models.generateContent({
           model,
@@ -127,9 +131,9 @@ export const generate = async (
           config: {
             systemInstruction,
             maxOutputTokens: MAX_OUTPUT_TOKENS[kind],
-            thinkingConfig: { thinkingLevel: THINKING[kind] },
+            thinkingConfig: { thinkingLevel: thinkingFor(model) },
             // Don't let one slow model hold the user: give up and try the next one.
-            httpOptions: { timeout: REQUEST_TIMEOUT_MS[kind] },
+            httpOptions: { timeout: Math.min(REQUEST_TIMEOUT_MS[kind], remaining) },
             ...(kind === "utility" ? { temperature: 0 } : {}),
           },
         });
@@ -153,7 +157,13 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Per-request timeout for each model attempt.
 const REQUEST_TIMEOUT_MS = {
-  chat: 25_000,
-  utility: 15_000,
+  chat: 15_000,
+  utility: 10_000,
+};
+
+// Hard cap on the whole call (all models, both passes) so a reply or an error always arrives quickly.
+const TOTAL_BUDGET_MS = {
+  chat: 35_000,
+  utility: 20_000,
 };
 

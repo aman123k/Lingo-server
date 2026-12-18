@@ -85,3 +85,13 @@ export const ttsLimiter = rateLimit({
   keyGenerator: userOrIpKey,
   message: tooMany(ERROR_MESSAGES.TOO_MANY_MESSAGES),
 });
+
+// Guest session creation: 3 per hour per IP.
+export const guestLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
+  message: tooMany(ERROR_MESSAGES.GUEST_BUSY),
+});

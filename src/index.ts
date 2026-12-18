@@ -10,6 +10,7 @@ import web from "./router/web";
 import client from "./redis/redisClient";
 import { warmKokoro } from "./lib/tts/kokoro";
 import { stopWorker } from "./lib/tts/kokoroWorker";
+import { startGuestCleanup } from "./lib/guestCleanup";
 import { assertTokenKey } from "./token/jwtToken";
 import { paymentWebhook } from "./controller/payment/paymentController";
 
@@ -103,12 +104,15 @@ const startServer = async () => {
       warmKokoro();
     });
 
+    const cleanupTimer = startGuestCleanup();
+
     // Clean shutdown (nodemon restarts send SIGTERM): stop the TTS worker before exiting,
     // otherwise the ONNX runtime can abort and leave the port half-closed.
     let shuttingDown = false;
     const shutdown = async () => {
       if (shuttingDown) return;
       shuttingDown = true;
+      clearInterval(cleanupTimer);
       server.close();
       await stopWorker();
       await client.quit().catch(() => undefined);

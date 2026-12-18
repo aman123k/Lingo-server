@@ -76,6 +76,7 @@ export const runConversation = async (req: Request, res: Response, options: RunO
     return res.status(403).json({
       status: false,
       isLimitReached: true,
+      plan: usage.plan,
       usage,
       message: `${MODE_LABELS[mode]} requires a subscription. Please upgrade to continue.`,
     });
@@ -84,6 +85,7 @@ export const runConversation = async (req: Request, res: Response, options: RunO
     return res.status(403).json({
       status: false,
       isLimitReached: true,
+      plan: usage.plan,
       usage,
       message: `You've used all ${usage.limit} ${MODE_LABELS[mode]} messages for today. Upgrade for more, or come back tomorrow.`,
     });

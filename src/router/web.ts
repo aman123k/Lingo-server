@@ -15,12 +15,20 @@ import {
   authLimiter,
   chatLimiter,
   exportLimiter,
+  guestLimiter,
   otpLimiter,
   supportLimiter,
   ttsLimiter,
   verifyOtpLimiter,
 } from "../middleware/rateLimiter";
+import blockGuests from "../middleware/blockGuests";
+import { createGuest, upgradeGuest } from "../controller/user/guestAuth";
 import getTtsAudio from "../controller/tts/ttsController";
+import {
+  getVoices,
+  previewVoice,
+  updateUserVoice,
+} from "../controller/tts/voiceController";
 import verifyTokenMiddleware from "../middleware/verifyToken";
 import sentOtp from "../controller/otp/sentOtp";
 import verifyOtp from "../controller/otp/verifyOtp";
@@ -50,21 +58,23 @@ router.post("/api/googleAuth", authLimiter, googleAuth);
 router.post("/api/githubAuth", authLimiter, GitHubAuth);
 router.post("/api/register", authLimiter, registerUser);
 router.post("/api/login", authLimiter, loginUser);
+router.post("/api/auth/guest", guestLimiter, createGuest);
+router.post("/api/auth/guest/upgrade", auth, authLimiter, upgradeGuest);
 router.post("/api/forgot-password", otpLimiter, sentOtp);
 router.post("/api/verify-otp", verifyOtpLimiter, verifyOtp);
 
 // ── Account ──
 router.get("/api/userInformation", auth, getUserInfo);
 router.post("/api/survey", auth, updateSurvey);
-router.post("/api/updateUserInfo", auth, updateUser);
+router.post("/api/updateUserInfo", auth, blockGuests, updateUser);
 router.post("/api/logoutUser", auth, logoutUser);
-router.delete("/api/deleteUser", auth, deleteUser);
-router.get("/api/exportData", auth, exportLimiter, exportData);
-router.post("/api/addSupport", auth, supportLimiter, contact);
+router.delete("/api/deleteUser", auth, blockGuests, deleteUser);
+router.get("/api/exportData", auth, blockGuests, exportLimiter, exportData);
+router.post("/api/addSupport", auth, blockGuests, supportLimiter, contact);
 
 // ── Payments (the webhook is mounted in index.ts with a raw body parser) ──
-router.post("/api/payment/order", auth, createOrder);
-router.post("/api/payment/verify", auth, verifyPayment);
+router.post("/api/payment/order", auth, blockGuests, createOrder);
+router.post("/api/payment/verify", auth, blockGuests, verifyPayment);
 
 // ── AI conversations (limiter runs after auth so it can count per user) ──
 router.post("/api/chatService", auth, chatLimiter, chatService);
@@ -80,6 +90,9 @@ router.post("/api/get-feedback", auth, assistLimiter, getFeedback);
 
 // ── Server-side Kokoro TTS ──
 router.get("/api/tts", auth, ttsLimiter, getTtsAudio);
+router.get("/api/voices", auth, getVoices);
+router.get("/api/voices/preview", auth, ttsLimiter, previewVoice);
+router.patch("/api/user/voice", auth, blockGuests, assistLimiter, updateUserVoice);
 
 // ── Content + history ──
 router.get("/api/chatHistory", auth, chatHistory);

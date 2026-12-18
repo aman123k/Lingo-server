@@ -5,6 +5,10 @@ interface Debate {
   perspective: string;
   description: string;
   imageUrl: string;
+  gender?: "male" | "female" | "neutral";
+  voice?: string;
+  voiceProfile?: { voice: string; speed: number };
+  voiceLocked?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,6 +21,13 @@ const debateSchema = new Schema<debateDocument>(
     perspective: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
     imageUrl: { type: String, required: true, trim: true },
+    gender: { type: String, enum: ["male", "female", "neutral"] },
+    voice: { type: String, trim: true },
+    voiceProfile: {
+      voice: { type: String, trim: true },
+      speed: { type: Number },
+    },
+    voiceLocked: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
   },

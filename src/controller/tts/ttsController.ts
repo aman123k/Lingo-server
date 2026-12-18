@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { isObjectId } from "../../lib/validate";
 import { conversationModel } from "../../model/conversationModel";
 import { synthesize } from "../../lib/tts/kokoro";
+import { resolveVoice } from "../../lib/tts/voices";
 
 /**
  * Generates (or serves cached) WAV speech for an owned AI model message.
@@ -24,7 +25,7 @@ const getTtsAudio = async (req: Request, res: Response) => {
         userId: req.user._id,
         role: "model",
       })
-      .select("content")
+      .select("content conversationMode characterId roleplayId debateId travelId topic scenario")
       .lean();
 
     if (!message || !message.content) {
@@ -34,11 +35,15 @@ const getTtsAudio = async (req: Request, res: Response) => {
       });
     }
 
-    const wavBuffer = await synthesize(message.content);
+    const { voice, speed } = await resolveVoice(req.user, message);
+    const wavBuffer = await synthesize(message.content, { voice, speed });
 
     res.setHeader("Content-Type", "audio/wav");
     res.setHeader("Content-Length", String(wavBuffer.length));
     res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
+    res.setHeader("X-Voice", voice);
+    res.setHeader("X-Voice-Key", `${voice}-${speed}`);
+    res.setHeader("Access-Control-Expose-Headers", "X-Voice, X-Voice-Key");
     return res.status(200).send(wavBuffer);
   } catch (err) {
     console.error("TTS generation failed:", err);
