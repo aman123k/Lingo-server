@@ -1,7 +1,7 @@
-import { User } from "../../model/userModel";
+import { escapeHtml } from "../validate";
 
 export const supportEmail = (
-  userEmail: User,
+  userEmail: { name?: string; email?: string },
   subject: string,
   problem: string
 ) => {
@@ -79,21 +79,21 @@ export const supportEmail = (
 
         <div style="margin: 20px 0;">
           <strong style="color: #1c398e;">User Name:</strong>
-          <p style="margin: 5px 0; color: #4a5568;">${userEmail.name}</p>
+          <p style="margin: 5px 0; color: #4a5568;">${escapeHtml(userEmail.name)}</p>
         </div>
         <div style="margin: 20px 0;">
           <strong style="color: #1c398e;">User Email:</strong>
-          <p style="margin: 5px 0; color: #4a5568;">${userEmail.email}</p>
+          <p style="margin: 5px 0; color: #4a5568;">${escapeHtml(userEmail.email)}</p>
         </div>
 
         <div style="margin: 20px 0;">
           <strong style="color: #1c398e;">Subject:</strong>
-          <p style="margin: 5px 0; color: #4a5568;">${subject}</p>
+          <p style="margin: 5px 0; color: #4a5568;">${escapeHtml(subject)}</p>
         </div>
 
         <div style="margin: 20px 0;">
           <strong style="color: #1c398e;">Problem Description:</strong>
-          <p style="margin: 5px 0; color: #4a5568; line-height: 1.6;">${problem}</p>
+          <p style="margin: 5px 0; color: #4a5568; line-height: 1.6;">${escapeHtml(problem).replace(/\n/g, "<br />")}</p>
         </div>
 
         <div

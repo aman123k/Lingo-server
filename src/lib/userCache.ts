@@ -10,6 +10,8 @@ export type SafeUser = Record<string, any> & {
   email: string;
   name: string;
   tokenVersion: number;
+  subscriptionPlan?: string;
+  subscriptionExpiresAt?: Date | string | null;
 };
 
 /** Converts a user document into a plain object without the password hash. */

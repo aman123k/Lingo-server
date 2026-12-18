@@ -136,8 +136,3 @@ export const generate = async (
   throw lastError;
 };
 
-/** Backwards-compatible helper for chat-style generation. */
-export const generateFromContents = (
-  contents: ReturnType<typeof buildContents>,
-  systemInstruction: string
-) => generate(contents, systemInstruction, "chat");

@@ -1,69 +1,32 @@
 import { Request, Response } from "express";
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
-import { User } from "../../model/userModel";
-import { conversationModel, ConversationMode } from "../../model/conversationModel";
 import mongoose from "mongoose";
+import { ERROR_MESSAGES } from "../../constants/messages";
+import { conversationModel } from "../../model/conversationModel";
+import { parseMode, scopeFilter, sessionFilter } from "../../lib/chatScope";
+import { cleanSessionId } from "../../lib/validate";
+import { SafeUser } from "../../lib/userCache";
 
 const clearChat = async (req: Request, res: Response) => {
   try {
-    const userDetails = req.user as User & { _id: string };
-    const query = req.query;
+    const user = req.user as SafeUser;
+    const query = req.query as Record<string, unknown>;
 
-    // Handle array case if mode parameter is passed twice
-    let modeParam = query.mode;
-    if (Array.isArray(modeParam)) {
-      modeParam = modeParam[0];
+    // An unknown mode is rejected instead of silently clearing the general chat.
+    const conversationMode = parseMode(query.mode);
+    if (!conversationMode) {
+      return res.status(400).json({ status: false, message: ERROR_MESSAGES.INVALID_MODE });
     }
 
-    const validModes: ConversationMode[] = ["chat", "character", "roleplay", "debate"];
-    const conversationMode: ConversationMode = validModes.includes(
-      (modeParam as ConversationMode) || ""
-    )
-      ? (modeParam as ConversationMode)
-      : "chat";
-
-    const filter: any = {
-      userId: new mongoose.Types.ObjectId(userDetails._id),
+    const filter: Record<string, unknown> = {
+      userId: new mongoose.Types.ObjectId(user._id),
       conversationMode,
+      ...scopeFilter(query, { includeText: true }),
     };
 
     if (query.sessionId) {
-      if (query.sessionId === "default") {
-        filter.$or = [
-          { chatSessionId: "default" },
-          { chatSessionId: { $exists: false } },
-          { chatSessionId: null },
-          { chatSessionId: "" }
-        ];
-      } else {
-        filter.chatSessionId = query.sessionId as string;
-      }
+      Object.assign(filter, sessionFilter(cleanSessionId(query.sessionId)));
     }
 
-    // Helper to safely convert string to ObjectId
-    const toObjectId = (id?: string) => {
-      try {
-        return id ? new mongoose.Types.ObjectId(id) : undefined;
-      } catch {
-        return undefined;
-      }
-    };
-
-    // Match query criteria exactly like chatHistory.ts
-    const optionalFields = ["characterId", "characterName", "debateId", "topic", "scenario", "roleplayId"] as const;
-
-    optionalFields.forEach((field) => {
-      if (query[field]) {
-        if (field === "characterId" || field === "debateId" || field === "roleplayId") {
-          const idObj = toObjectId(query[field] as string);
-          if (idObj) filter[field] = idObj;
-        } else {
-          filter[field] = query[field];
-        }
-      }
-    });
-
-    // Delete all messages matching the session filter
     await conversationModel.deleteMany(filter);
 
     return res.status(200).json({

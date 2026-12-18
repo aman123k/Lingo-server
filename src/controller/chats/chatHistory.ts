@@ -1,163 +1,86 @@
 import { Request, Response } from "express";
-import { User } from "../../model/userModel";
-import {
-  conversationModel,
-  ConversationMode,
-} from "../../model/conversationModel";
 import mongoose from "mongoose";
+import { conversationModel } from "../../model/conversationModel";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
 import { WELCOME_TEMPLATES } from "../../lib/templates/welcomeTemplate";
+import { parseMode, scopeFilter, sessionFilter } from "../../lib/chatScope";
+import { cleanSessionId } from "../../lib/validate";
+import { getUsage } from "../../lib/ai/runConversation";
+import { SafeUser } from "../../lib/userCache";
 
 const chatHistory = async (req: Request, res: Response) => {
   try {
-    const userDetails = req.user as User & { _id: string };
-    const query = req.query;
+    const user = req.user as SafeUser;
+    const query = req.query as Record<string, unknown>;
+    const userId = new mongoose.Types.ObjectId(user._id);
 
-    // Allowed conversation modes
-    const validModes: ConversationMode[] = [
-      "chat",
-      "character",
-      "roleplay",
-      "debate",
-      "business",
-      "vocab",
-      "story",
-      "travel",
-    ];
+    const conversationMode = parseMode(query.mode) ?? "chat";
+    const scope = scopeFilter(query, { includeText: true });
 
-    // Handle array case if mode parameter is passed twice
-    let modeParam = query.mode;
-    if (Array.isArray(modeParam)) {
-      modeParam = modeParam[0];
-    }
-
-    const conversationMode: ConversationMode = validModes.includes(
-      (modeParam as ConversationMode) || ""
-    )
-      ? (modeParam as ConversationMode)
-      : "chat";
-
-    // Pagination
-    const limit = parseInt(query.limit as string) || 20;
-    const page = parseInt(query.page as string) || 1;
+    // Pagination (page size capped so one request can't pull the whole history).
+    const limit = Math.min(Math.max(parseInt(String(query.limit)) || 20, 1), 50);
+    const page = Math.max(parseInt(String(query.page)) || 1, 1);
     const skip = (page - 1) * limit;
 
-    // Helper to safely convert string to ObjectId
-    const toObjectId = (id?: string) => {
-      try {
-        return id ? new mongoose.Types.ObjectId(id) : undefined;
-      } catch {
-        return undefined;
-      }
-    };
-
-    // Resolve or find the active chat session ID
-    let chatSessionId = query.sessionId as string;
-    
-    // Match optional fields to check scoped sessions
-    const sessionMatchFilter: any = {
-      userId: new mongoose.Types.ObjectId(userDetails._id),
-      conversationMode,
-    };
-    const idFields = ["characterId", "debateId", "roleplayId", "travelId"] as const;
-    idFields.forEach((field) => {
-      if (query[field]) {
-        const idObj = toObjectId(query[field] as string);
-        if (idObj) sessionMatchFilter[field] = idObj;
-      }
-    });
-
-    if (!chatSessionId || chatSessionId === "undefined" || chatSessionId === "null") {
+    // Resolve the active chat session: the one asked for, else the most recent, else a new one.
+    const requested = query.sessionId;
+    let chatSessionId: string;
+    if (typeof requested === "string" && requested && requested !== "undefined" && requested !== "null") {
+      chatSessionId = cleanSessionId(requested);
+    } else {
       const latestMsg = await conversationModel
-        .findOne(sessionMatchFilter)
-        .sort({ timestamp: -1 });
+        .findOne({ userId, conversationMode, ...scopeFilter(query) })
+        .sort({ timestamp: -1 })
+        .select("chatSessionId");
       chatSessionId = latestMsg?.chatSessionId || new mongoose.Types.ObjectId().toString();
     }
 
-    // Build dynamic filter with session ID
-    const filter: any = {
-      userId: new mongoose.Types.ObjectId(userDetails._id),
+    const filter = {
+      userId,
       conversationMode,
+      ...scope,
+      ...sessionFilter(chatSessionId),
     };
 
-    if (chatSessionId === "default") {
-      filter.$or = [
-        { chatSessionId: "default" },
-        { chatSessionId: { $exists: false } },
-        { chatSessionId: null },
-        { chatSessionId: "" }
-      ];
-    } else {
-      filter.chatSessionId = chatSessionId;
-    }
+    const [total, newest, usage] = await Promise.all([
+      conversationModel.countDocuments(filter),
+      conversationModel.find(filter).sort({ timestamp: -1 }).skip(skip).limit(limit),
+      getUsage(user, conversationMode),
+    ]);
 
-    const optionalFields = [
-      "characterId",
-      "characterName",
-      "debateId",
-      "topic",
-      "scenario",
-      "roleplayId",
-      "travelId",
-    ] as const;
-
-    const idFieldsList = ["characterId", "debateId", "roleplayId", "travelId"];
-
-    optionalFields.forEach((field) => {
-      if (query[field]) {
-        if (idFieldsList.includes(field)) {
-          const idObj = toObjectId(query[field] as string);
-          if (idObj) filter[field] = idObj;
-        } else {
-          filter[field] = query[field];
-        }
-      }
-    });
-
-    // Count total messages
-    const total = await conversationModel.countDocuments(filter);
-
-    // Get messages
-    let messages = await conversationModel
-      .find(filter)
-      .sort({ timestamp: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    // Initialize with welcome message if empty
-    if (!messages || messages.length === 0) {
-      const initialMessageData: any = {
-        userId: userDetails._id,
+    // Start an empty conversation with the mode's welcome message.
+    if (newest.length === 0 && page === 1) {
+      const textScope = {
+        characterName: scope.characterName,
+        topic: scope.topic,
+        scenario: scope.scenario,
+      };
+      const initialMessage = await conversationModel.create({
+        userId: user._id,
         role: "model",
         conversationMode,
-        content: WELCOME_TEMPLATES[conversationMode](query),
+        content: WELCOME_TEMPLATES[conversationMode](textScope),
         chatSessionId,
-      };
-      console.log(WELCOME_TEMPLATES[conversationMode](query));
-      // Add optional fields dynamically
-      optionalFields.forEach((field) => {
-        if (query[field]) initialMessageData[field] = query[field];
+        ...scope,
       });
-
-      const initialMessage = new conversationModel(initialMessageData);
-      await initialMessage.save();
 
       return res.status(200).json({
         status: true,
         message: SUCCESS_MESSAGES.INITIALBOTMESSAGE,
         data: [initialMessage],
+        total: 1,
         chatSessionId,
+        usage,
       });
     }
-    // Return messages (oldest first)
-    messages = messages.reverse();
 
     return res.status(200).json({
       status: true,
       message: SUCCESS_MESSAGES.OLDER_MESSAGE,
-      data: messages,
+      data: newest.reverse(), // oldest first
       total,
       chatSessionId,
+      usage,
     });
   } catch (error) {
     console.log(ERROR_MESSAGES?.CHAT_HISTORY_ERROR, error);

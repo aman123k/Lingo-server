@@ -1,0 +1,137 @@
+import { Request, Response } from "express";
+import { conversationModel, ConversationMode } from "../../model/conversationModel";
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
+import { buildContents, generate, getLastConversations, AIMsg } from "./genaiClient";
+import { DAILY_LIMITS, effectivePlan, MODE_LABELS } from "../plans";
+import { cleanSessionId } from "../validate";
+import { SafeUser } from "../userCache";
+
+export const MAX_MESSAGE_LENGTH = 1000;
+
+export interface Usage {
+  used: number;
+  limit: number | null; // null = unlimited
+  remaining: number | null;
+  plan: string;
+}
+
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+/** How many messages the user has sent today in this mode, and how many they have left. */
+export const getUsage = async (user: SafeUser, mode: ConversationMode): Promise<Usage> => {
+  const plan = effectivePlan(user);
+  const limit = DAILY_LIMITS[mode][plan];
+  if (!Number.isFinite(limit)) return { used: 0, limit: null, remaining: null, plan };
+
+  const used = await conversationModel.countDocuments({
+    userId: user._id,
+    conversationMode: mode,
+    role: "user",
+    timestamp: { $gte: startOfToday() },
+  });
+  return { used, limit, remaining: Math.max(0, limit - used), plan };
+};
+
+/**
+ * Reads the user's new message from the request.
+ * Accepts { message: "..." } or the older { messages: [{ role: "user", content }] } shape, but only
+ * the latest user message is used: earlier turns always come from the database, so a client can't
+ * inject fake "model" turns or inflate the prompt.
+ */
+export const readUserMessage = (body: any): string | null => {
+  let text: unknown = body?.message;
+  if (typeof text !== "string" && Array.isArray(body?.messages)) {
+    const last = [...body.messages].reverse().find((m: any) => m?.role === "user");
+    text = last?.content;
+  }
+  if (typeof text !== "string") return null;
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > MAX_MESSAGE_LENGTH) return null;
+  return trimmed;
+};
+
+interface RunOptions {
+  mode: ConversationMode;
+  systemInstruction: string;
+  /** Extra fields stored on both messages (e.g. characterId, topic). */
+  fields?: Record<string, unknown>;
+  /** Extra filter used to load this conversation's history (e.g. { debateId }). */
+  historyFilter?: Record<string, unknown>;
+}
+
+/**
+ * Shared flow for every AI conversation mode:
+ * plan/quota check → validate message → load history → generate → save both messages → respond.
+ */
+export const runConversation = async (req: Request, res: Response, options: RunOptions) => {
+  const { mode, systemInstruction, fields = {}, historyFilter = {} } = options;
+  const user = req.user as SafeUser;
+
+  const usage = await getUsage(user, mode);
+  if (usage.limit === 0) {
+    return res.status(403).json({
+      status: false,
+      isLimitReached: true,
+      usage,
+      message: `${MODE_LABELS[mode]} requires a subscription. Please upgrade to continue.`,
+    });
+  }
+  if (usage.remaining === 0) {
+    return res.status(403).json({
+      status: false,
+      isLimitReached: true,
+      usage,
+      message: `You've used all ${usage.limit} ${MODE_LABELS[mode]} messages for today. Upgrade for more, or come back tomorrow.`,
+    });
+  }
+
+  const content = readUserMessage(req.body);
+  if (!content) {
+    return res.status(400).json({ status: false, message: ERROR_MESSAGES.MESSAGE_REQUIRED });
+  }
+
+  const chatSessionId = cleanSessionId(req.body?.chatSessionId);
+
+  const history = await getLastConversations(user._id, mode, {
+    ...historyFilter,
+    chatSessionId,
+  });
+  const turns: AIMsg[] = [
+    ...history.reverse().map((m) => ({ role: m.role as AIMsg["role"], content: m.content })),
+    { role: "user", content },
+  ];
+
+  let reply: string;
+  try {
+    reply = await generate(buildContents(turns), systemInstruction, "chat");
+  } catch (err) {
+    console.error(ERROR_MESSAGES.CHAT_RESPONSE_ERROR, err);
+    return res.status(503).json({ status: false, message: ERROR_MESSAGES.AI_BUSY });
+  }
+
+  const userTimestamp = new Date();
+  const modelTimestamp = new Date(userTimestamp.getTime() + 50);
+  const base = { conversationMode: mode, userId: user._id, chatSessionId, ...fields };
+
+  const [userMsg, modelMsg] = await Promise.all([
+    conversationModel.create({ ...base, role: "user", content, timestamp: userTimestamp }),
+    conversationModel.create({ ...base, role: "model", content: reply, timestamp: modelTimestamp }),
+  ]);
+
+  const newUsage: Usage =
+    usage.limit === null
+      ? usage
+      : { ...usage, used: usage.used + 1, remaining: Math.max(0, (usage.remaining ?? 0) - 1) };
+
+  return res.status(200).json({
+    status: true,
+    message: SUCCESS_MESSAGES.CHAT_RESPONSE,
+    reply: modelMsg,
+    userMessage: userMsg,
+    usage: newUsage,
+  });
+};

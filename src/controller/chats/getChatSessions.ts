@@ -1,76 +1,61 @@
 import { Request, Response } from "express";
-import { ERROR_MESSAGES } from "../../constants/messages";
-import { User } from "../../model/userModel";
-import { conversationModel, ConversationMode } from "../../model/conversationModel";
 import mongoose from "mongoose";
+import { ERROR_MESSAGES } from "../../constants/messages";
+import { conversationModel } from "../../model/conversationModel";
+import { parseMode, scopeFilter } from "../../lib/chatScope";
+import { SafeUser } from "../../lib/userCache";
 
 const getChatSessions = async (req: Request, res: Response) => {
   try {
-    const userDetails = req.user as User & { _id: string };
-    const query = req.query;
+    const user = req.user as SafeUser;
+    const query = req.query as Record<string, unknown>;
 
-    // Handle array case if mode parameter is passed twice
-    let modeParam = query.mode;
-    if (Array.isArray(modeParam)) {
-      modeParam = modeParam[0];
+    const conversationMode = parseMode(query.mode);
+    if (!conversationMode) {
+      return res.status(400).json({ status: false, message: ERROR_MESSAGES.INVALID_MODE });
     }
 
-    const validModes: ConversationMode[] = ["chat", "character", "roleplay", "debate"];
-    const conversationMode: ConversationMode = validModes.includes(
-      (modeParam as ConversationMode) || ""
-    )
-      ? (modeParam as ConversationMode)
-      : "chat";
-
-    const filter: any = {
-      userId: new mongoose.Types.ObjectId(userDetails._id),
+    const filter = {
+      userId: new mongoose.Types.ObjectId(user._id),
       conversationMode,
+      ...scopeFilter(query),
     };
 
-    // Helper to safely convert string to ObjectId
-    const toObjectId = (id?: string) => {
-      try {
-        return id ? new mongoose.Types.ObjectId(id) : undefined;
-      } catch {
-        return undefined;
-      }
-    };
-
-    // Add mode-specific filters so history list is scoped correctly
-    const optionalFields = ["characterId", "debateId", "roleplayId"] as const;
-    optionalFields.forEach((field) => {
-      if (query[field]) {
-        const idObj = toObjectId(query[field] as string);
-        if (idObj) filter[field] = idObj;
-      }
-    });
-
-    // Group messages by chatSessionId
+    // Group messages by chatSessionId; preview with the first USER message when there is one.
     const sessions = await conversationModel.aggregate([
       { $match: filter },
-      // Sort messages ascending first so we can pick the first message for preview
       { $sort: { timestamp: 1 } },
       {
         $group: {
           _id: "$chatSessionId",
           firstMessage: { $first: "$content" },
+          userMessages: {
+            $push: { $cond: [{ $eq: ["$role", "user"] }, "$content", null] },
+          },
           latestTimestamp: { $last: "$timestamp" },
           characterName: { $first: "$characterName" },
           topic: { $first: "$topic" },
           scenario: { $first: "$scenario" },
         },
       },
-      // Sort sessions descending by latest activity
       { $sort: { latestTimestamp: -1 } },
+      { $limit: 100 },
+      {
+        $addFields: {
+          firstUserMessage: {
+            $arrayElemAt: [
+              { $filter: { input: "$userMessages", cond: { $ne: ["$$this", null] } } },
+              0,
+            ],
+          },
+        },
+      },
+      { $project: { userMessages: 0 } },
     ]);
 
-    // Handle session display titles
     const sessionList = sessions.map((s) => {
-      let title = s.firstMessage || "New Conversation";
-      // Limit title size
-      if (title.length > 40) {
-        title = title.substring(0, 38) + "...";
-      }
+      let title: string = s.firstUserMessage || s.firstMessage || "New Conversation";
+      if (title.length > 40) title = title.substring(0, 38) + "...";
 
       return {
         sessionId: s._id || "default",

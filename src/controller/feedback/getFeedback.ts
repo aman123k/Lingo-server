@@ -1,80 +1,69 @@
 import { Request, Response } from "express";
 import { conversationModel } from "../../model/conversationModel";
-import { generateTranslateContents } from "../../lib/ai/genaiTranslate";
-import { feedbackPrompt } from "../../lib/prompts/feedbackPrompt";
+import { generate } from "../../lib/ai/genaiClient";
+import { feedbackPrompt, isCorrectionNeeded, NO_CORRECTION } from "../../lib/prompts/feedbackPrompt";
+import { wrapForTranslation } from "../../lib/prompts/generateTranslate";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
-import mongoose from "mongoose";
-import { User } from "../../model/userModel";
+import { isObjectId } from "../../lib/validate";
+import { SafeUser } from "../../lib/userCache";
 
+/**
+ * Grammar feedback for one of the user's own messages. Results are cached on the message.
+ */
 const getFeedback = async (req: Request, res: Response) => {
   try {
-    // Extract original message and conversation ID from request
-    const { originalMessage } = req.body;
+    const user = req.user as SafeUser;
     const id = req.query.chatId;
-    const userDetails = req.user as User & { _id: string };
+    const { originalMessage } = req.body ?? {};
 
-    // Find the conversation document in database safely
-    let conversation;
-    if (id && mongoose.Types.ObjectId.isValid(id as string)) {
-      conversation = await conversationModel.findById(id);
-    }
+    // Only the owner's own (user-role) messages.
+    let conversation = isObjectId(id)
+      ? await conversationModel.findOne({ _id: id, userId: user._id, role: "user" })
+      : null;
 
-    if (!conversation && originalMessage) {
-      // Fallback: search by content, userId, sorted by most recent
+    // Fallback for messages whose id the client doesn't know yet.
+    if (!conversation && typeof originalMessage === "string" && originalMessage.trim()) {
       conversation = await conversationModel
-        .findOne({
-          userId: new mongoose.Types.ObjectId(userDetails._id),
-          content: originalMessage,
-        })
+        .findOne({ userId: user._id, role: "user", content: originalMessage.trim() })
         .sort({ timestamp: -1 });
     }
 
     if (!conversation) {
       return res.status(404).json({
         status: false,
-        message: ERROR_MESSAGES?.CONVERSATION_NOT_FOUND,
+        message: ERROR_MESSAGES.CONVERSATION_NOT_FOUND,
       });
     }
 
-    // Get the AI prompt template for feedback generation
-    const systemInstruction = feedbackPrompt();
+    if (!conversation.correction) {
+      let text: string;
+      try {
+        text = await generate(wrapForTranslation(conversation.content), feedbackPrompt(), "utility");
+      } catch (err) {
+        console.error("Feedback generation failed:", err);
+        return res.status(503).json({ status: false, message: ERROR_MESSAGES.AI_BUSY });
+      }
 
-    // Generate feedback and correction using AI
-    // Uses conversation content or fallback to original message from request
-    const translatedText = await generateTranslateContents(
-      conversation.content ?? originalMessage,
-      systemInstruction
-    );
+      const corrected = text.match(/Corrected sentence:\s*([\s\S]*?)(?=\n\s*Feedback:|$)/i)?.[1]?.trim();
+      const feedback = text.match(/Feedback:\s*([\s\S]*)/i)?.[1]?.trim();
 
-    // Parse the AI response to extract corrected sentence and feedback
-    // Expected format: "Corrected sentence:\n[corrected text]\n\nFeedback:\n[feedback text]"
-    const correctedMatch = translatedText.match(
-      /Corrected sentence:\s*(.*?)(?=\n\nFeedback:|$)/s
-    );
-    const feedbackMatch = translatedText.match(/Feedback:\s*(.*)/s);
-
-    // Save parsed feedback and correction to database
-    // Store corrected sentence in correction field
-    if (correctedMatch && correctedMatch[1]) {
-      conversation.correction = correctedMatch[1].trim();
+      conversation.correction = corrected || NO_CORRECTION;
+      if (feedback) conversation.feedback = feedback;
+      await conversation.save();
     }
-    // Store feedback explanation in feedback field
-    if (feedbackMatch && feedbackMatch[1]) {
-      conversation.feedback = feedbackMatch[1].trim();
-    }
-    // Persist changes to database
-    await conversation.save();
 
-    // Return successful response with parsed data
     res.status(200).json({
       status: true,
-      message: SUCCESS_MESSAGES?.FEEDBACK_AND_CORRECTION_SUCCESS,
-      data: { correctedMatch, feedbackMatch },
+      message: SUCCESS_MESSAGES.FEEDBACK_AND_CORRECTION_SUCCESS,
+      data: {
+        id: conversation._id,
+        correction: conversation.correction,
+        feedback: conversation.feedback ?? "",
+        isCorrect: !isCorrectionNeeded(conversation.content, conversation.correction),
+      },
     });
   } catch (err) {
-    // Log error for debugging purposes
     console.log(err);
-    // Return internal server error response
     res.status(500).json({
       status: false,
       message: ERROR_MESSAGES?.INTERNAL_SERVER_ERROR,

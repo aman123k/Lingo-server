@@ -3,20 +3,24 @@ import { ERROR_MESSAGES } from "../../constants/messages";
 import { User } from "../../model/userModel";
 import { conversationModel } from "../../model/conversationModel";
 import mongoose from "mongoose";
+import { isCorrectionNeeded } from "../../lib/prompts/feedbackPrompt";
+import { ALL_MODES } from "../../lib/chatScope";
 
 const getProgress = async (req: Request, res: Response) => {
   try {
     const userDetails = req.user as User & { _id: string };
     const userId = new mongoose.Types.ObjectId(userDetails._id);
 
-    // Fetch all conversations/messages for this user
-    const conversations = await conversationModel.find({ userId }).sort({ timestamp: 1 });
-
-    // Filter user-sent messages only for active practice metrics
-    const userMessages = conversations.filter((c) => c.role === "user");
+    // Only the user's own messages count towards practice metrics; load just the fields we need.
+    const userMessages = await conversationModel
+      .find({ userId, role: "user" })
+      .select("content conversationMode timestamp correction correctionContent feedback")
+      .sort({ timestamp: 1 })
+      .lean();
 
     // Client timezone offset in minutes (default to 0 / UTC)
-    const offset = parseInt(req.query.timezoneOffset as string) || 0;
+    const rawOffset = parseInt(req.query.timezoneOffset as string) || 0;
+    const offset = Math.max(-840, Math.min(840, rawOffset)); // valid UTC offsets only
 
     // Helper to get local date string YYYY-MM-DD
     const getDateString = (date: Date) => {
@@ -76,30 +80,28 @@ const getProgress = async (req: Request, res: Response) => {
     }
 
     // 2. XP calculation
-    // Rule: 15 XP per message, 30 XP per grammar correction received, 50 XP per active practice day
-    const messagesWithCorrections = userMessages.filter(
-      (m) => m.correction || m.correctionContent || m.feedback
+    // Rule: 15 XP per message, 30 XP per message reviewed with grammar feedback, 50 XP per active practice day
+    const reviewedMessages = userMessages.filter((m) => m.correction || m.correctionContent);
+    const mistakes = reviewedMessages.filter((m) =>
+      isCorrectionNeeded(m.content, m.correction || m.correctionContent)
     );
     const xpFromMessages = userMessages.length * 15;
-    const xpFromCorrections = messagesWithCorrections.length * 30;
+    const xpFromCorrections = reviewedMessages.length * 30;
     const xpFromDays = uniqueDates.length * 50;
     const totalXp = xpFromMessages + xpFromCorrections + xpFromDays;
 
-    // 3. Grammar Accuracy
+    // 3. Grammar Accuracy: share of REVIEWED messages that needed no correction.
+    // (Asking for feedback on a correct sentence no longer lowers accuracy.)
     const totalUserMessages = userMessages.length;
-    const incorrectMessages = messagesWithCorrections.length;
     const grammarAccuracy =
-      totalUserMessages > 0
-        ? Math.round(((totalUserMessages - incorrectMessages) / totalUserMessages) * 100)
+      reviewedMessages.length > 0
+        ? Math.round(((reviewedMessages.length - mistakes.length) / reviewedMessages.length) * 100)
         : 100;
 
-    // 4. Mode Breakdown
-    const modeBreakdown = {
-      chat: userMessages.filter((m) => m.conversationMode === "chat").length,
-      character: userMessages.filter((m) => m.conversationMode === "character").length,
-      debate: userMessages.filter((m) => m.conversationMode === "debate").length,
-      roleplay: userMessages.filter((m) => m.conversationMode === "roleplay").length,
-    };
+    // 4. Mode Breakdown (every learning mode)
+    const modeBreakdown = Object.fromEntries(
+      ALL_MODES.map((mode) => [mode, userMessages.filter((m) => m.conversationMode === mode).length])
+    );
 
     // 5. Weekly Activity (Last 7 Days)
     const weeklyActivity = [];
@@ -117,8 +119,7 @@ const getProgress = async (req: Request, res: Response) => {
     }
 
     // 6. Recent Grammar Mistakes (Review Notebook)
-    const grammarMistakes = userMessages
-      .filter((m) => m.correction || m.correctionContent || m.feedback)
+    const grammarMistakes = [...mistakes]
       .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
       .slice(0, 10)
       .map((m) => ({
