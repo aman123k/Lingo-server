@@ -1,139 +1,62 @@
 import { Request, Response } from "express";
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../constants/messages";
-import { userModel } from "../model/userModel";
-import { GoogleUser } from "../interface/interface";
-import { createToken } from "../token/jwtToken";
-import setAuthCookie from "../lib/storeCookie";
+import { ERROR_MESSAGES } from "../constants/messages";
+import { normalizeEmail } from "../lib/validate";
+import { oauthSignIn } from "./oauthSignIn";
+
+interface GoogleTokenInfo {
+  aud?: string;
+  azp?: string;
+  email?: string;
+  email_verified?: string | boolean;
+  expires_in?: string;
+  error_description?: string;
+}
+
+interface GoogleUserInfo {
+  name?: string;
+  email?: string;
+}
 
 /**
- * Google OAuth authentication handler
- * Handles user registration and login via Google OAuth
- * Supports both new user registration and existing user login
+ * Google OAuth authentication handler.
+ * The browser sends a Google access token. Before trusting it we confirm with Google that it was issued
+ * to OUR client id (so a token obtained by some other app can't be replayed here) and that the email is verified.
  */
 const googleAuth = async (req: Request, res: Response) => {
   try {
-    // Extract Google access token from Authorization header
     const token = req.headers.authorization?.split(" ")[1];
+    const clientId = process.env.GOOGLE_CLIENT_ID;
 
-    // Extract survey data from request body (for new users or survey completion)
-    const {
-      ageGroup,
-      languageLevel,
-      learningGoal,
-      learningReason,
-      learningStyle,
-      practiceFrequency,
-      translationLanguage,
-    } = req.body;
-
-    // Fetch user information from Google OAuth API
-    const response = await fetch(
-      `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${token}`
-    );
-    const json = (await response.json()) as GoogleUser;
-
-    // Find user in database with case-insensitive email matching
-    const user = await userModel.findOne({
-      email: { $regex: json.email, $options: "i" },
-    });
-
-    // Handle existing user scenarios
-    if (user) {
-      // Check if user registered with a different method (email/password)
-      if (user?.loginWith !== "GOOGLE") {
-        return res.status(400).json({
-          status: false,
-          message: `${ERROR_MESSAGES.USER_EXISTS} ${user.loginWith}`,
-        });
-      }
-
-      // If user has completed survey, proceed with login
-      if (user.isSurveyComplete) {
-        // Generate JWT token for existing user
-        const userToken = createToken(user.toObject());
-        setAuthCookie(res, userToken);
-
-        return res.status(201).json({
-          status: true,
-          message: SUCCESS_MESSAGES.GOOGLE_LOGIN_SUCCESS,
-          route: "/",
-        });
-      }
-
-      // User exists but hasn't completed survey - update with survey data
-      // Also backfill subscriptionPlan for users created before the field was added
-      const updatedUser = await userModel.findByIdAndUpdate(
-        user._id,
-        {
-          isSurveyComplete: languageLevel ? true : false,
-          languageLevel,
-          learningGoal,
-          learningReason,
-          learningStyle,
-          ageGroup,
-          translationLanguage,
-          practiceFrequency,
-          subscriptionPlan: user.subscriptionPlan || "free",
-        },
-        { new: true }
-      );
-
-      // Handle case where user update fails
-      if (!updatedUser) {
-        return res.status(404).json({
-          status: false,
-          message: ERROR_MESSAGES.USER_UNKNOWN_ERROR,
-        });
-      }
-
-      // Generate JWT token for updated user
-      const userToken = createToken(updatedUser.toObject());
-      setAuthCookie(res, userToken);
-      const route = updatedUser.isSurveyComplete ? "/" : "/survey";
-      return res.status(201).json({
-        status: true,
-        message: SUCCESS_MESSAGES.GOOGLE_LOGIN_SUCCESS,
-        route,
-      });
+    if (!clientId) {
+      console.error("GOOGLE_CLIENT_ID is not set on the server.");
+      return res.status(500).json({ status: false, message: ERROR_MESSAGES.GOOGLE_AUTH_SERVER_ERROR });
+    }
+    if (!token) {
+      return res.status(401).json({ status: false, message: ERROR_MESSAGES.GOOGLE_TOKEN_INVALID });
     }
 
-    // Create new user document with Google data and survey information
-    const newUserDoc = new userModel({
-      name: json?.name,
-      email: json?.email,
-      loginWith: "GOOGLE",
-      isSurveyComplete: languageLevel ? true : false, // Mark complete if survey data provided
-      languageLevel,
-      learningGoal,
-      learningReason,
-      learningStyle,
-      ageGroup,
-      translationLanguage,
-      practiceFrequency,
-      subscriptionPlan: "free",
+    const infoResponse = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(token)}`
+    );
+    const info = (await infoResponse.json()) as GoogleTokenInfo;
+
+    const issuedToUs = info.aud === clientId || info.azp === clientId;
+    const emailVerified = info.email_verified === true || info.email_verified === "true";
+    const email = normalizeEmail(info.email);
+
+    if (!infoResponse.ok || !issuedToUs || !emailVerified || !email) {
+      return res.status(401).json({ status: false, message: ERROR_MESSAGES.GOOGLE_TOKEN_INVALID });
+    }
+
+    // tokeninfo has no display name; fetch it from the userinfo endpoint (token sent in a header, not the URL).
+    const profileResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${token}` },
     });
+    const profile = profileResponse.ok ? ((await profileResponse.json()) as GoogleUserInfo) : {};
 
-    // Save new user to database
-    const registerUser = await newUserDoc.save();
-
-    // Generate JWT token for new user
-    const userToken = createToken(registerUser.toObject());
-    setAuthCookie(res, userToken);
-
-    // Determine redirect route based on whether user has language level set
-    const route = registerUser.isSurveyComplete ? "/" : "/survey";
-
-    // Return success response with appropriate route
-    res.status(200).json({
-      status: true,
-      message: SUCCESS_MESSAGES.REGISTER_SUCCESS,
-      route,
-    });
+    return await oauthSignIn(req, res, "GOOGLE", email, profile.name ?? "");
   } catch (err) {
-    // Log error for debugging purposes
     console.log(ERROR_MESSAGES.GOOGLE_AUTH_SERVER_ERROR, err);
-
-    // Return generic server error to client
     res.status(500).json({
       status: false,
       message: ERROR_MESSAGES.GOOGLE_AUTH_SERVER_ERROR,

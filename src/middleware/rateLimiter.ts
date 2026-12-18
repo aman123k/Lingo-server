@@ -1,30 +1,77 @@
-import rateLimit from "express-rate-limit";
+import { Request } from "express";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { ERROR_MESSAGES } from "../constants/messages";
 
-// Rate limiter for authentication routes
+// Logged-in routes are limited per user (so users behind one NAT/Wi-Fi don't share a bucket);
+// anonymous routes are limited per IP.
+const userOrIpKey = (req: Request) =>
+  req.user?._id ? `user:${req.user._id}` : ipKeyGenerator(req.ip ?? "");
+
+const tooMany = (message: string) => ({ status: false, message });
+
+// Login / register: 20 attempts per 15 minutes per IP.
 export const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 60,
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { status: false, message: ERROR_MESSAGES.AUTH_REQUEST_ERROR },
+  message: tooMany(ERROR_MESSAGES.AUTH_REQUEST_ERROR),
 });
 
-// Rate limiter for OTP requests
+// Sending a reset code: 3 per hour per IP.
 export const otpLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour in milliseconds
-  max: 3, // Max requests per hour
-  message: { status: false, message: ERROR_MESSAGES.OTP_REQUEST_ERROR },
-  statusCode: 429,
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany(ERROR_MESSAGES.OTP_REQUEST_ERROR),
 });
-// Rate limiter for OTP requests
+
+// Checking a reset code: 10 per 15 minutes per IP (each code also dies after 5 wrong tries).
+export const verifyOtpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany(ERROR_MESSAGES.OTP_VERIFY_LIMIT),
+});
+
+// AI conversation replies: burst protection only. Daily plan quotas are enforced per mode in runConversation.
 export const chatLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour in milliseconds
-  max: 6, // Max requests per hour
-  message: {
-    status: false,
-    message:
-      "We’ve exceeded today’s quota; try again later or upgrade for higher limits.",
-  },
-  statusCode: 429,
+  windowMs: 60 * 1000,
+  limit: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: userOrIpKey,
+  message: tooMany(ERROR_MESSAGES.TOO_MANY_MESSAGES),
+});
+
+// Translation + grammar feedback: separate bucket so they never eat into chat replies.
+export const assistLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: userOrIpKey,
+  message: tooMany(ERROR_MESSAGES.TOO_MANY_MESSAGES),
+});
+
+// Support requests send email: 5 per hour per user.
+export const supportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: userOrIpKey,
+  message: tooMany(ERROR_MESSAGES.SUPPORT_LIMIT),
+});
+
+// Data export is heavy: 3 per hour per user.
+export const exportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: userOrIpKey,
+  message: tooMany(ERROR_MESSAGES.TOO_MANY_MESSAGES),
 });

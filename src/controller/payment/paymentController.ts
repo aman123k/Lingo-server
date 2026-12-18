@@ -1,49 +1,94 @@
 import { Request, Response } from "express";
 import Razorpay from "razorpay";
 import crypto from "crypto";
-import { User, userModel } from "../../model/userModel";
+import { userModel } from "../../model/userModel";
 import { ERROR_MESSAGES } from "../../constants/messages";
-import { createToken } from "../../token/jwtToken";
-import setAuthCookie from "../../lib/storeCookie";
 import client from "../../redis/redisClient";
+import { nextExpiry, PLAN_CATALOG } from "../../lib/plans";
+import { invalidateUserCache, SafeUser, toPublicUser, toSafeUser } from "../../lib/userCache";
 
-// Razorpay is initialized lazily inside each handler so that
-// dotenv has already populated process.env before the SDK reads the keys.
-const getRazorpay = () =>
-  new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID!,
-    key_secret: process.env.RAZORPAY_KEY_SECRET!,
-  });
+type PaidPlan = keyof typeof PLAN_CATALOG;
+
+interface OrderRecord {
+  userId: string;
+  plan: PaidPlan;
+  amount: number;
+}
+
+const ORDER_TTL_SECONDS = 24 * 60 * 60;
+const orderKey = (orderId: string) => `order:${orderId}`;
+const paymentKey = (paymentId: string) => `payment:${paymentId}`;
+
+const getKeys = () => {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  return keyId && keySecret ? { keyId, keySecret } : null;
+};
+
+const safeEqualHex = (a: string, b: string) => {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+};
+
+const hmac = (secret: string, data: string | Buffer) =>
+  crypto.createHmac("sha256", secret).update(data).digest("hex");
 
 /**
- * Creates a Razorpay order based on selected subscription plan
+ * Activates a plan for a paid order exactly once (the payment id is the idempotency key),
+ * whether the confirmation comes from the browser or from the Razorpay webhook.
+ * Returns the updated user, or null if this payment was already applied.
+ */
+const applyPayment = async (order: OrderRecord, paymentId: string) => {
+  const firstTime = await client.set(paymentKey(paymentId), order.userId, {
+    NX: true,
+    EX: 400 * 24 * 60 * 60,
+  });
+  if (!firstTime) return null;
+
+  const user = await userModel.findById(order.userId);
+  if (!user) return null;
+
+  user.subscriptionPlan = order.plan;
+  user.subscriptionExpiresAt = nextExpiry(user, order.plan);
+  await user.save();
+  await invalidateUserCache(order.userId);
+  return user;
+};
+
+/**
+ * Creates a Razorpay order for the selected plan.
+ * The price comes from the server-side catalog, and the order is remembered together with the
+ * user and plan, so verification can't be used to claim a different (more expensive) plan.
  */
 export const createOrder = async (req: Request, res: Response) => {
   try {
-    const { plan } = req.body;
+    const keys = getKeys();
+    if (!keys) {
+      return res.status(503).json({ status: false, message: ERROR_MESSAGES.PAYMENT_NOT_CONFIGURED });
+    }
 
-    if (!plan || !["gold", "platinum"].includes(plan)) {
+    const plan = req.body?.plan as PaidPlan;
+    if (!plan || !(plan in PLAN_CATALOG)) {
       return res.status(400).json({
         status: false,
         message: "Plan type ('gold' or 'platinum') is required",
       });
     }
 
-    // Set prices in paise (₹799 for Gold, ₹5999 for Platinum)
-    let amountInPaise = 0;
-    if (plan === "gold") {
-      amountInPaise = 79900; // ₹799
-    } else if (plan === "platinum") {
-      amountInPaise = 599900; // ₹5999
-    }
+    const user = req.user as SafeUser;
+    const amount = PLAN_CATALOG[plan].amountInPaise;
 
-    const options = {
-      amount: amountInPaise,
+    const razorpay = new Razorpay({ key_id: keys.keyId, key_secret: keys.keySecret });
+    const order = await razorpay.orders.create({
+      amount,
       currency: "INR",
-      receipt: `receipt_${plan}_${Date.now()}`,
-    };
+      receipt: `rcpt_${plan}_${Date.now()}`,
+      notes: { userId: user._id, plan },
+    });
 
-    const order = await getRazorpay().orders.create(options);
+    const record: OrderRecord = { userId: user._id, plan, amount };
+    await client.set(orderKey(order.id), JSON.stringify(record), { EX: ORDER_TTL_SECONDS });
 
     return res.status(200).json({
       status: true,
@@ -52,7 +97,7 @@ export const createOrder = async (req: Request, res: Response) => {
         orderId: order.id,
         amount: order.amount,
         currency: order.currency,
-        keyId: process.env.RAZORPAY_KEY_ID,
+        keyId: keys.keyId,
       },
     });
   } catch (error) {
@@ -65,19 +110,21 @@ export const createOrder = async (req: Request, res: Response) => {
 };
 
 /**
- * Verifies Razorpay payment signature and upgrades user subscription plan
+ * Verifies the checkout signature and activates the plan stored with the order.
+ * Any `plan` sent by the browser is ignored.
  */
 export const verifyPayment = async (req: Request, res: Response) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, plan } =
-      req.body;
-    const userDetails = req.user as User & { _id: string };
+    const keys = getKeys();
+    if (!keys) {
+      return res.status(503).json({ status: false, message: ERROR_MESSAGES.PAYMENT_NOT_CONFIGURED });
+    }
 
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body ?? {};
     if (
-      !razorpay_order_id ||
-      !razorpay_payment_id ||
-      !razorpay_signature ||
-      !plan
+      typeof razorpay_order_id !== "string" ||
+      typeof razorpay_payment_id !== "string" ||
+      typeof razorpay_signature !== "string"
     ) {
       return res.status(400).json({
         status: false,
@@ -85,51 +132,30 @@ export const verifyPayment = async (req: Request, res: Response) => {
       });
     }
 
-    // Generate expected signature using SHA-256 HMAC
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || "dummy_secret_key";
-    const body = razorpay_order_id + "|" + razorpay_payment_id;
-    const expectedSignature = crypto
-      .createHmac("sha256", keySecret)
-      .update(body.toString())
-      .digest("hex");
-
-    const isSignatureValid = expectedSignature === razorpay_signature;
-
-    // In a test/sandbox environment, we can accept any signature if the key secret is dummy_secret_key to facilitate easy local testing
-    const isSandboxTest = keySecret === "dummy_secret_key";
-
-    if (!isSignatureValid && !isSandboxTest) {
-      return res.status(400).json({
-        status: false,
-        message: "Payment signature verification failed",
-      });
+    const expected = hmac(keys.keySecret, `${razorpay_order_id}|${razorpay_payment_id}`);
+    if (!safeEqualHex(expected, razorpay_signature)) {
+      return res.status(400).json({ status: false, message: ERROR_MESSAGES.PAYMENT_INVALID });
     }
 
-    // Update user's subscription plan in DB
-    const updatedUser = await userModel.findByIdAndUpdate(
-      userDetails._id,
-      { subscriptionPlan: plan },
-      { new: true },
-    );
+    const user = req.user as SafeUser;
+    const raw = await client.get(orderKey(razorpay_order_id));
+    const order = raw ? (JSON.parse(raw) as OrderRecord) : null;
 
-    if (!updatedUser) {
-      return res.status(404).json({
-        status: false,
-        message: ERROR_MESSAGES.USER_NOT_FOUND,
-      });
+    if (!order || order.userId !== user._id) {
+      return res.status(400).json({ status: false, message: ERROR_MESSAGES.PAYMENT_ORDER_UNKNOWN });
     }
 
-    /* ---------------- TOKEN + COOKIE ---------------- */
-    const userToken = createToken(updatedUser.toObject());
-    setAuthCookie(res, userToken);
-
-    /* ---------------- REDIS CACHE ---------------- */
-    await client.del(userDetails._id);
+    const updated = await applyPayment(order, razorpay_payment_id);
+    // null = already applied (e.g. the webhook got there first): return the current state.
+    const current = updated ?? (await userModel.findById(user._id));
+    if (!current) {
+      return res.status(404).json({ status: false, message: ERROR_MESSAGES.USER_NOT_FOUND });
+    }
 
     return res.status(200).json({
       status: true,
-      message: `Successfully subscribed to ${plan.toUpperCase()} plan!`,
-      data: updatedUser,
+      message: `Successfully subscribed to ${order.plan.toUpperCase()} plan!`,
+      data: toPublicUser(toSafeUser(current)),
     });
   } catch (error) {
     console.error("Error verifying Razorpay payment:", error);
@@ -137,5 +163,56 @@ export const verifyPayment = async (req: Request, res: Response) => {
       status: false,
       message: ERROR_MESSAGES.INTERNAL_SERVER_ERROR,
     });
+  }
+};
+
+/**
+ * Razorpay webhook (configure the "order.paid" event in the Razorpay dashboard and set
+ * RAZORPAY_WEBHOOK_SECRET). Activates the plan even if the user closed the browser before
+ * the checkout callback ran. Mounted with a raw body parser so the signature can be checked.
+ */
+export const paymentWebhook = async (req: Request, res: Response) => {
+  try {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!secret) return res.status(503).json({ status: false });
+
+    const signature = req.headers["x-razorpay-signature"];
+    const body = req.body as Buffer;
+    if (typeof signature !== "string" || !Buffer.isBuffer(body)) {
+      return res.status(400).json({ status: false });
+    }
+    if (!safeEqualHex(hmac(secret, body), signature)) {
+      return res.status(400).json({ status: false });
+    }
+
+    const event = JSON.parse(body.toString("utf8"));
+    if (event?.event === "order.paid") {
+      const orderEntity = event.payload?.order?.entity;
+      const paymentEntity = event.payload?.payment?.entity;
+      const raw = orderEntity?.id ? await client.get(orderKey(orderEntity.id)) : null;
+      const order: OrderRecord | null = raw
+        ? JSON.parse(raw)
+        : orderEntity?.notes?.userId && orderEntity?.notes?.plan in PLAN_CATALOG
+          ? {
+              userId: String(orderEntity.notes.userId),
+              plan: orderEntity.notes.plan,
+              amount: Number(orderEntity.amount),
+            }
+          : null;
+
+      // Only activate when the amount actually paid matches the plan price.
+      if (
+        order &&
+        paymentEntity?.id &&
+        Number(orderEntity.amount_paid) >= PLAN_CATALOG[order.plan].amountInPaise
+      ) {
+        await applyPayment(order, paymentEntity.id);
+      }
+    }
+
+    return res.status(200).json({ status: true });
+  } catch (error) {
+    console.error("Razorpay webhook error:", error);
+    return res.status(500).json({ status: false });
   }
 };

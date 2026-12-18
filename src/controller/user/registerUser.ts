@@ -1,76 +1,64 @@
 import bcrypt from "bcrypt";
 import { Request, Response } from "express";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
-import { User, userModel } from "../../model/userModel";
+import { userModel } from "../../model/userModel";
+import {
+  cleanString,
+  isStrongPassword,
+  normalizeEmail,
+  pickSurvey,
+  PASSWORD_RULE_MESSAGE,
+} from "../../lib/validate";
 
 const registerUser = async (req: Request, res: Response) => {
   try {
-    // Extract survey and user data from request body
-    const {
-      name,
-      email,
-      password,
-      ageGroup,
-      languageLevel,
-      learningGoal,
-      learningReason,
-      learningStyle,
-      practiceFrequency,
-      translationLanguage,
-    } = req.body;
+    const name = cleanString(req.body?.name, 60);
+    const email = normalizeEmail(req.body?.email);
+    const password = req.body?.password;
 
-    // Find user in database with case-insensitive email matching
-    const user = (await userModel.findOne({
-      email: { $regex: email, $options: "i" },
-    })) as User;
+    if (!name) {
+      return res.status(400).json({ status: false, message: ERROR_MESSAGES.INVALID_NAME });
+    }
+    if (!email) {
+      return res.status(400).json({ status: false, message: ERROR_MESSAGES.INVALID_EMAIL });
+    }
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({ status: false, message: PASSWORD_RULE_MESSAGE });
+    }
 
-    // Check if user registered with a different method (google/github)
-    if (user && user.loginWith !== "PASSWORD") {
-      return res.status(400).json({
+    const existing = await userModel.findOne({ email });
+    if (existing) {
+      return res.status(409).json({
         status: false,
-        message: `${ERROR_MESSAGES.USER_EXISTS} ${user.loginWith}`,
+        message:
+          existing.loginWith === "PASSWORD"
+            ? ERROR_MESSAGES.EMAIL_TAKEN
+            : `${ERROR_MESSAGES.USER_EXISTS} ${existing.loginWith}`,
       });
     }
 
     const hashPassword = await bcrypt.hash(password, 10);
 
-    // Create new user document with Google data and survey information
-    const newUserDoc = new userModel({
-      name: name,
-      email: email,
+    await userModel.create({
+      name,
+      email,
       password: hashPassword,
       loginWith: "PASSWORD",
       isSurveyComplete: true,
-      languageLevel,
-      learningGoal,
-      learningReason,
-      learningStyle,
-      ageGroup,
-      translationLanguage,
-      practiceFrequency,
+      ...pickSurvey(req.body),
     });
 
-    // Save new user to database
-    const registerUser = await newUserDoc.save();
-
-    if (!registerUser) {
-      return res.status(404).json({
-        status: false,
-        message: ERROR_MESSAGES.REGISTRATION_FAILED,
-      });
-    }
-
-    // Return success response with appropriate route
     res.status(200).json({
       status: true,
       message: SUCCESS_MESSAGES.REGISTER_SUCCESS,
       route: "/",
     });
-  } catch (err) {
-    // Log error for debugging and monitoring
+  } catch (err: any) {
+    // Two simultaneous sign-ups with the same email hit the unique index.
+    if (err?.code === 11000) {
+      return res.status(409).json({ status: false, message: ERROR_MESSAGES.EMAIL_TAKEN });
+    }
     console.log(ERROR_MESSAGES.USER_CREATION_ERROR, err);
-
-    // Return generic server error to client
     res.status(500).json({
       status: false,
       message: ERROR_MESSAGES.USER_CREATION_ERROR,

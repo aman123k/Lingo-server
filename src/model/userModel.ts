@@ -1,4 +1,4 @@
-import mongoose, { Document, model, Schema } from "mongoose";
+import { Document, model, Schema } from "mongoose";
 
 interface User {
   name: string;
@@ -14,6 +14,9 @@ interface User {
   translationLanguage: string;
   practiceFrequency: string;
   subscriptionPlan: "free" | "gold" | "platinum";
+  subscriptionExpiresAt?: Date | null;
+  // Incremented on logout / password change to revoke every previously issued token.
+  tokenVersion: number;
   createdAt: Date;
 }
 
@@ -28,7 +31,8 @@ const userSchema = new Schema<userDocument>({
     trim: true,
     lowercase: true,
   },
-  password: { type: String, trim: true },
+  // Never returned by queries unless explicitly requested with .select("+password").
+  password: { type: String, trim: true, select: false },
   loginWith: { type: String, trim: true },
   languageLevel: { type: String, trim: true },
   learningGoal: { type: String, trim: true },
@@ -42,7 +46,9 @@ const userSchema = new Schema<userDocument>({
     enum: ["free", "gold", "platinum"],
     default: "free",
   },
-  isSurveyComplete: { type: Boolean, required: true, trim: true },
+  subscriptionExpiresAt: { type: Date, default: null },
+  tokenVersion: { type: Number, default: 0 },
+  isSurveyComplete: { type: Boolean, required: true },
   createdAt: {
     type: Date,
     default: Date.now,

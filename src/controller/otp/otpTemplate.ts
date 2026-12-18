@@ -1,3 +1,5 @@
+import { escapeHtml } from "../../lib/validate";
+
 export const otpEmail = (user: { name?: string } | null, otp: string) => {
   return `<body style="margin: 0; padding: 0; font-family: Arial, sans-serif">
     <div
@@ -69,7 +71,7 @@ export const otpEmail = (user: { name?: string } | null, otp: string) => {
             margin-bottom: 15px;
           "
         >
-          Hey,${user?.name ?? ""}
+          Hey, ${escapeHtml(user?.name ?? "")}
         </p>
         <p
           style="

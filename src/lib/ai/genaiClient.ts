@@ -1,112 +1,143 @@
-import { config } from "dotenv";
-import { ThinkingConfig } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { conversationModel } from "../../model/conversationModel";
-config();
 
 // AI Message Role and Message Type Definitions
 export type AIMsgRole = "user" | "model";
 export type AIMsg = { role: AIMsgRole; content: string };
 
-// Getting last 50 conversation messages, with optional extra filters (e.g. character, topic)
+/**
+ * Model fallback chains (free-tier, stable models as of Dec 2026).
+ * Override with comma-separated lists in GEMINI_CHAT_MODELS / GEMINI_UTILITY_MODELS
+ * when Google retires or adds models — no code change needed.
+ *
+ * - chat: conversational replies (quality matters) → Gemini 3.8 Flash first.
+ * - utility: translation + grammar feedback (speed matters) → Flash-Lite first.
+ */
+const modelsFromEnv = (name: string, fallback: string[]) => {
+  const fromEnv = (process.env[name] || "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return fromEnv.length > 0 ? fromEnv : fallback;
+};
+
+const MODEL_CHAINS = {
+  chat: () =>
+    modelsFromEnv("GEMINI_CHAT_MODELS", ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]),
+  utility: () =>
+    modelsFromEnv("GEMINI_UTILITY_MODELS", ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"]),
+};
+
+// gemini-3.8-flash does not accept MINIMAL, so chat uses LOW everywhere in its chain.
+const THINKING = {
+  chat: ThinkingLevel.LOW,
+  utility: ThinkingLevel.MINIMAL,
+};
+
+const MAX_OUTPUT_TOKENS = {
+  chat: 1024,
+  utility: 2048,
+};
+
+export type GenerationKind = keyof typeof MODEL_CHAINS;
+
+let client: GoogleGenAI | null = null;
+const getClient = () => {
+  if (!client) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new Error("Missing GEMINI_API_KEY");
+    client = new GoogleGenAI({ apiKey });
+  }
+  return client;
+};
+
+// Errors worth retrying on the next model: rate limit, overload, server error, or retired model.
+const RETRYABLE_STATUS = new Set([404, 429, 500, 503]);
+
+// Getting the last conversation messages, with optional extra filters (e.g. character, topic)
 export const getLastConversations = async (
   userId: string,
   mode: string,
-  extraFilter: Record<string, any> = {}
+  extraFilter: Record<string, unknown> = {},
+  limit = 40
 ) => {
-  const baseFilter: any = {
-    userId,
-    conversationMode: mode,
-  };
+  const filter: Record<string, unknown> = { userId, conversationMode: mode };
+  const { chatSessionId, ...rest } = extraFilter;
+  Object.assign(filter, rest);
 
-  const queryFilter: any = { ...extraFilter };
-
-  if (queryFilter.chatSessionId === "default") {
-    delete queryFilter.chatSessionId;
-    baseFilter.$or = [
+  if (!chatSessionId || chatSessionId === "default") {
+    filter.$or = [
       { chatSessionId: "default" },
       { chatSessionId: { $exists: false } },
       { chatSessionId: null },
-      { chatSessionId: "" }
+      { chatSessionId: "" },
     ];
+  } else {
+    filter.chatSessionId = chatSessionId;
   }
 
-  const conversations = await conversationModel
-    .find({ ...queryFilter, ...baseFilter })
+  return conversationModel
+    .find(filter)
+    .select("role content")
     .sort({ timestamp: -1 })
-    .limit(50)
+    .limit(limit)
     .lean();
-  // console.log("Conversations:", conversations);
-  return conversations;
 };
 
 // Function to Build Contents for GenAI Client
 export const buildContents = (messages: AIMsg[]) => {
   return messages
-    .filter((m) => typeof m?.content === "string" && m.content.length > 0)
+    .filter(
+      (m) =>
+        (m?.role === "user" || m?.role === "model") &&
+        typeof m?.content === "string" &&
+        m.content.length > 0
+    )
     .map((msg) => ({
       role: msg.role,
       parts: [{ text: msg.content }],
     }));
 };
 
-const GEMINI_MODELS = [
-  "gemini-3-flash-preview",
-  "gemini-2.5-flash",
-  "gemini-3.1-flash-lite-preview",
-] as const;
-
-// Function to Generate Content from Messages
-export const generateFromContents = async (
-  contents: ReturnType<typeof buildContents>,
-  systemInstruction: string
+/**
+ * Generates a reply, walking down the model chain when a model is rate-limited,
+ * overloaded or retired.
+ */
+export const generate = async (
+  contents: ReturnType<typeof buildContents> | string,
+  systemInstruction: string,
+  kind: GenerationKind = "chat"
 ): Promise<string> => {
-  // GenAI Client Setup
-  const apiKey = process.env.GEMINI_API_KEY as string;
-  const thinkingConfig: ThinkingConfig = { thinkingBudget: -1 };
-
-  if (!apiKey) {
-    throw new Error("Missing API key for Google GenAI");
-  }
-  // Dynamically import to avoid build/runtime ESM issues
-  const { GoogleGenAI } = await import("@google/genai");
-
-  // GenAI Client Initialization
-  const genaiClient = new GoogleGenAI({
-    apiKey: apiKey,
-  });
-
-  const config = {
-    thinkingConfig,
-    systemInstruction,
-  };
-
+  const ai = getClient();
   let lastError: unknown;
-  for (const model of GEMINI_MODELS) {
+
+  for (const model of MODEL_CHAINS[kind]()) {
     try {
-      const response = await genaiClient.models.generateContentStream({
+      const response = await ai.models.generateContent({
         model,
-        config,
         contents,
+        config: {
+          systemInstruction,
+          maxOutputTokens: MAX_OUTPUT_TOKENS[kind],
+          thinkingConfig: { thinkingLevel: THINKING[kind] },
+          ...(kind === "utility" ? { temperature: 0 } : {}),
+        },
       });
-
-      let fullText = "";
-      for await (const chunk of response) {
-        if (chunk.text) {
-          fullText += chunk.text;
-        }
-      }
-
-      return fullText;
+      const text = response.text?.trim();
+      if (text) return text;
+      lastError = new Error(`Empty response from ${model}`);
     } catch (err: any) {
       lastError = err;
-      const status = err?.status;
-      // Retry with next free-tier model only on transient rate-limit or availability errors
-      if (status === 429 || status === 503) {
-        continue;
-      }
-      throw err;
+      if (!RETRYABLE_STATUS.has(Number(err?.status))) throw err;
+      console.warn(`Gemini model ${model} failed with ${err?.status}; trying next model.`);
     }
   }
 
   throw lastError;
 };
+
+/** Backwards-compatible helper for chat-style generation. */
+export const generateFromContents = (
+  contents: ReturnType<typeof buildContents>,
+  systemInstruction: string
+) => generate(contents, systemInstruction, "chat");
