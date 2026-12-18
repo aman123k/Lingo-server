@@ -4,8 +4,10 @@ import { characterModel } from "./character.model";
 
 const allCharacters = async (req: Request, res: Response) => {
   try {
-    // Fetch all characters from database
-    const characters = await characterModel.find({});
+    // Fetch default characters plus the logged-in user's own custom characters
+    const characters = await characterModel.find({
+      $or: [{ ownerId: { $exists: false } }, { ownerId: null }, { ownerId: req.user._id }],
+    });
     // Return success response with characters data
     return res.status(200).json({
       status: true,

@@ -31,6 +31,13 @@ interface User {
     speed?: number;
     characterVoices?: boolean;
   };
+  leagueBadges?: Array<{
+    week: string;
+    rank: 1 | 2 | 3;
+    levelBucket: string;
+    xp: number;
+    awardedAt: Date;
+  }>;
   // Incremented on logout / password change to revoke every previously issued token.
   tokenVersion: number;
   createdAt: Date;
@@ -79,6 +86,15 @@ const userSchema = new Schema<userDocument>({
     speed: { type: Number },
     characterVoices: { type: Boolean, default: true },
   },
+  leagueBadges: [
+    {
+      week: { type: String, required: true },
+      rank: { type: Number, enum: [1, 2, 3], required: true },
+      levelBucket: { type: String, required: true },
+      xp: { type: Number, required: true },
+      awardedAt: { type: Date, default: Date.now },
+    },
+  ],
   tokenVersion: { type: Number, default: 0 },
   isSurveyComplete: { type: Boolean, required: true },
   createdAt: {

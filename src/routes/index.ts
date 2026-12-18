@@ -27,8 +27,24 @@ import getTtsAudio from "../modules/tts/tts.controller";
 import { getVoices, previewVoice, updateUserVoice } from "../modules/tts/voice.controller";
 import { updateTimezone } from "../modules/users/updateTimezone.controller";
 import { getProgressXp } from "../modules/progress/xp.controller";
+import { getLeague } from "../modules/league/league.controller";
 import { rephraseMessage, rephraseTts } from "../modules/conversations/rephrase.controller";
 import { getHints } from "../modules/conversations/hints.controller";
+import { getSessionSummary } from "../modules/conversations/sessionSummary.controller";
+import { checkPronunciation } from "../modules/conversations/pronunciation.controller";
+import {
+  getInterviewScorecard,
+  interviewChat,
+  startInterview,
+} from "../modules/conversations/interview.controller";
+import {
+  deleteWord,
+  getReviewWords,
+  listWords,
+  lookupVocab,
+  reviewWord,
+  saveWord,
+} from "../modules/words/words.controller";
 import { getWordOfDay, getWordOfDayTts } from "../modules/word-of-day/wordOfDay.controller";
 import verifyTokenMiddleware from "../middleware/auth.middleware";
 import sendOtp from "../modules/auth/password-reset/sendOtp.controller";
@@ -37,8 +53,14 @@ import chatHistory from "../modules/conversations/history.controller";
 import chatService from "../modules/conversations/chat.controller";
 import translateLanguage from "../modules/translate/translate.controller";
 import allCharacters from "../modules/characters/listCharacters.controller";
+import {
+  createCharacter,
+  deleteCharacter,
+  updateCharacter,
+} from "../modules/characters/customCharacters.controller";
 import characterService from "../modules/characters/characterChat.controller";
 import allDebates from "../modules/debates/listDebates.controller";
+import { getDebateScorecard } from "../modules/debates/debateScorecard.controller";
 import allRoleplays from "../modules/roleplays/listRoleplays.controller";
 import allTravels from "../modules/travels/listTravels.controller";
 import debateService from "../modules/debates/debateChat.controller";
@@ -84,6 +106,9 @@ router.post("/api/debateService", auth, chatLimiter, debateService);
 router.post("/api/roleplayService", auth, chatLimiter, roleplayService);
 router.post("/api/travelsService", auth, chatLimiter, travelsService);
 router.post("/api/learningModeService", auth, chatLimiter, learningModeService);
+router.post("/api/interview/start", auth, assistLimiter, startInterview);
+router.post("/api/interview/chat", auth, chatLimiter, interviewChat);
+router.get("/api/interview/scorecard", auth, getInterviewScorecard);
 
 // ── Translation + grammar feedback (separate quota from conversations) ──
 router.post("/api/translate", auth, assistLimiter, translateLanguage);
@@ -98,9 +123,19 @@ router.patch("/api/user/timezone", auth, updateTimezone);
 
 // ── Phase 1: XP, Rephrase, Hints, Word of the Day ──
 router.get("/api/progress/xp", auth, getProgressXp);
+router.get("/api/league", auth, getLeague);
 router.post("/api/rephrase", auth, assistLimiter, rephraseMessage);
 router.get("/api/tts/rephrase", auth, ttsLimiter, rephraseTts);
 router.post("/api/hints", auth, assistLimiter, getHints);
+router.post("/api/session-summary", auth, assistLimiter, getSessionSummary);
+router.post("/api/debate/scorecard", auth, assistLimiter, getDebateScorecard);
+router.post("/api/pronunciation", auth, assistLimiter, checkPronunciation);
+router.post("/api/vocab/lookup", auth, assistLimiter, lookupVocab);
+router.get("/api/words", auth, listWords);
+router.post("/api/words", auth, assistLimiter, saveWord);
+router.delete("/api/words/:id", auth, deleteWord);
+router.get("/api/words/review", auth, getReviewWords);
+router.post("/api/words/:id/review", auth, assistLimiter, reviewWord);
 router.get("/api/word-of-day", auth, getWordOfDay);
 router.get("/api/tts/word", auth, ttsLimiter, getWordOfDayTts);
 
@@ -109,6 +144,9 @@ router.get("/api/chatHistory", auth, chatHistory);
 router.get("/api/chatSessions", auth, getChatSessions);
 router.delete("/api/clearChat", auth, clearChat);
 router.get("/api/allCharacter", auth, allCharacters);
+router.post("/api/characters", auth, blockGuests, assistLimiter, createCharacter);
+router.patch("/api/characters/:id", auth, blockGuests, assistLimiter, updateCharacter);
+router.delete("/api/characters/:id", auth, blockGuests, deleteCharacter);
 router.get("/api/allDebates", auth, allDebates);
 router.get("/api/allRoleplays", auth, allRoleplays);
 router.get("/api/allTravels", auth, allTravels);

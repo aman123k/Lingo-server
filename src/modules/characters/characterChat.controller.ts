@@ -16,7 +16,7 @@ const characterService = async (req: Request, res: Response) => {
     const character = await characterModel
       .findById(characterId)
       .lean<Character & { _id: unknown }>();
-    if (!character) {
+    if (!character || (character.ownerId && String(character.ownerId) !== String(req.user._id))) {
       return res.status(404).json({ status: false, message: "Character not found" });
     }
 

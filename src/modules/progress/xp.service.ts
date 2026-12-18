@@ -4,6 +4,7 @@ import { invalidateUserCache } from "../users/userCache.service";
 import { userModel } from "../users/user.model";
 import { xpEventModel, XpEventType } from "./xpEvent.model";
 import { conversationModel } from "../conversations/conversation.model";
+import { recordLeagueXp } from "../league/league.service";
 
 const DAILY_XP_CAP = 300;
 
@@ -133,6 +134,7 @@ export const awardXp = async (
   );
 
   await invalidateUserCache(userId);
+  await recordLeagueXp(userId, user.languageLevel, actualAmount);
 
   let dailyGoalHit = false;
   if (type === "message_sent") {

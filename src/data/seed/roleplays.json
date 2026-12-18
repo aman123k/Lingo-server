@@ -106,5 +106,45 @@
     "perspective": "Romantic",
     "description": "A romantic scenario where a couple walks together along the beach at sunset. The interaction emphasizes calm emotions, companionship, reflection, and affectionate responses.",
     "imageUrl": "https://res.cloudinary.com/dj5ogcaln/image/upload/v1766937330/Sunset_Beach_Walk_tuqshn.png"
+  },
+  {
+    "name": "Doctor's Appointment",
+    "description": "A healthcare scenario where a patient visits a clinic for a checkup. The interaction involves describing symptoms, answering questions about medical history, and understanding advice and prescriptions from a general physician.",
+    "imageUrl": "/Images/rp-doctor.webp"
+  },
+  {
+    "name": "Opening a Bank Account",
+    "description": "A formal banking scenario where a customer visits a branch to open a new account. The interaction includes asking about account types, minimum balance, required documents, and completing onboarding with a bank officer.",
+    "imageUrl": "/Images/rp-bank.webp"
+  },
+  {
+    "name": "Returning a Product",
+    "description": "A retail customer-service scenario where a shopper brings back an item to a store counter. The interaction covers explaining the issue, showing the receipt, and requesting a refund or exchange from a store agent.",
+    "imageUrl": "/Images/rp-return-product.webp"
+  },
+  {
+    "name": "Calling Customer Support",
+    "description": "A phone support scenario where a customer calls a helpline to resolve a billing or service issue. The interaction involves verifying account details, explaining the problem clearly, and following troubleshooting steps with a support agent.",
+    "imageUrl": "/Images/rp-customer-support.webp"
+  },
+  {
+    "name": "Renting an Apartment",
+    "description": "A housing scenario where a prospective tenant tours a flat with a property agent. The interaction includes asking about monthly rent, security deposit, utilities, lease terms, and neighborhood amenities.",
+    "imageUrl": "/Images/rp-apartment.webp"
+  },
+  {
+    "name": "Airport Check-in",
+    "description": "A travel scenario at an airport departure counter. The interaction involves presenting a passport and ticket, checking baggage weight, choosing a seat, and confirming boarding details with an airline check-in agent.",
+    "imageUrl": "/Images/rp-airport-checkin.webp"
+  },
+  {
+    "name": "Office Small Talk",
+    "description": "A casual workplace scenario by the office coffee machine. The interaction focuses on friendly greetings, chatting about the weekend, sharing light updates on work, and keeping natural conversation flowing with a coworker.",
+    "imageUrl": "/Images/rp-office-smalltalk.webp"
+  },
+  {
+    "name": "Parent–Teacher Meeting",
+    "description": "A school conversation between a parent and a class teacher. The interaction involves discussing academic progress, classroom participation, strengths, and ways to support the student at home.",
+    "imageUrl": "/Images/rp-parent-teacher.webp"
   }
 ]

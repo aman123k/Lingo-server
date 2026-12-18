@@ -21,6 +21,9 @@ export const WELCOME_TEMPLATES: Record<ConversationMode, (params: any) => string
     "Welcome to Story Co-creation! 📚 I'm Jennifer, your storytelling partner. We will build a story together sentence by sentence. I'll write the first sentence, check your contributions for any grammar or vocab improvements, and continue the plot. Ready to begin?",
 
   travel: (p) => getTravelWelcomeMessage(p.scenario),
+
+  interview: () =>
+    "Welcome to your Mock Job Interview! Let's practise 6 tailored questions one at a time, and I'll give you a detailed scorecard at the end.",
 };
 
 // Generate character-specific welcome message

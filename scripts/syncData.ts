@@ -1,12 +1,29 @@
+import fs from "fs";
+import path from "path";
 import mongoose from "mongoose";
 import { config } from "dotenv";
+import { characterModel } from "../src/modules/characters/character.model";
+import { roleplayModel } from "../src/modules/roleplays/roleplay.model";
+import { debateModel } from "../src/modules/debates/debate.model";
 import { travelModel } from "../src/modules/travels/travel.model";
 import { userModel } from "../src/modules/users/user.model";
+import charactersData from "../src/data/seed/characters.json";
+import roleplaysData from "../src/data/seed/roleplays.json";
+import debatesData from "../src/data/seed/debates.json";
 import travelsData from "../src/data/seed/travels.json";
 
 config();
 
 const dbUrl = process.env.DATABASE_URL || "mongodb://localhost:27017/englishTutor";
+const clientPublicDir = path.resolve(__dirname, "../../Lingo/public");
+
+const warnIfLocalImageMissing = (label: string, name: string, imageUrl: string) => {
+  if (!imageUrl.startsWith("/Images/")) return;
+  const diskPath = path.join(clientPublicDir, imageUrl.replace(/^\/+/, ""));
+  if (!fs.existsSync(diskPath)) {
+    console.warn(`[WARN] Missing image for ${label} "${name}": ${diskPath}`);
+  }
+};
 
 const syncDatabase = async () => {
   try {
@@ -20,14 +37,79 @@ const syncDatabase = async () => {
     );
     console.log(`Migrated ${userMigration.modifiedCount} users to "free" plan.`);
 
+    // Sync character documents
+    for (const item of charactersData) {
+      warnIfLocalImageMissing("character", item.name, item.imageUrl);
+      const updateFields: Record<string, unknown> = {
+        role: item.role,
+        personalityTraits: item.personalityTraits,
+        backstory: item.backstory,
+        interests: item.interests,
+        imageUrl: item.imageUrl,
+      };
+      if ("gender" in item && item.gender) {
+        updateFields.gender = item.gender;
+      }
+      if ("voice" in item && item.voice) {
+        updateFields.voice = item.voice;
+        updateFields.voiceProfile = { voice: item.voice, speed: 1.0 };
+      }
+
+      const updated = await characterModel.findOneAndUpdate(
+        { name: item.name },
+        { $set: updateFields },
+        { upsert: true, new: true }
+      );
+      console.log(`Synced character: ${updated.name} -> ${updated.imageUrl}`);
+    }
+
+    // Sync roleplay documents
+    for (const item of roleplaysData) {
+      warnIfLocalImageMissing("roleplay", item.name, item.imageUrl);
+      const updateFields: Record<string, unknown> = {
+        description: item.description,
+        imageUrl: item.imageUrl,
+      };
+      if ("perspective" in item && item.perspective) {
+        updateFields.perspective = item.perspective;
+      }
+
+      const updated = await roleplayModel.findOneAndUpdate(
+        { name: item.name },
+        { $set: updateFields },
+        { upsert: true, new: true }
+      );
+      console.log(`Synced roleplay: ${updated.name} -> ${updated.imageUrl}`);
+    }
+
+    // Sync debate documents
+    for (const item of debatesData) {
+      warnIfLocalImageMissing("debate", item.name, item.imageUrl);
+      const updated = await debateModel.findOneAndUpdate(
+        { name: item.name },
+        {
+          $set: {
+            perspective: item.perspective,
+            description: item.description,
+            imageUrl: item.imageUrl,
+          },
+        },
+        { upsert: true, new: true }
+      );
+      console.log(`Synced debate: ${updated.name} -> ${updated.imageUrl}`);
+    }
+
     // Sync travel documents
     for (const item of travelsData) {
+      warnIfLocalImageMissing("travel", item.name, item.imageUrl);
       const updated = await travelModel.findOneAndUpdate(
         { name: item.name },
         {
-          description: item.description,
-          imageUrl: item.imageUrl,
-          perspective: item.perspective,
+          $set: {
+            description: item.description,
+            imageUrl: item.imageUrl,
+            perspective: item.perspective,
+          },
         },
         { upsert: true, new: true }
       );

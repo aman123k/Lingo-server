@@ -131,6 +131,7 @@ export const DAILY_LIMITS: Record<ConversationMode, Record<Plan, number>> = {
   vocab: { guest: 0, free: 0, gold: 20, platinum: Infinity },
   story: { guest: 0, free: 0, gold: 20, platinum: Infinity },
   travel: { guest: 0, free: 0, gold: 20, platinum: Infinity },
+  interview: { guest: 0, free: Infinity, gold: Infinity, platinum: Infinity },
 };
 
 export const MODE_LABELS: Record<ConversationMode, string> = {
@@ -142,6 +143,7 @@ export const MODE_LABELS: Record<ConversationMode, string> = {
   vocab: "Vocab Arena",
   story: "Story Builder",
   travel: "Travel Survival",
+  interview: "Mock Job Interview",
 };
 
 interface PlanHolder {

@@ -112,5 +112,41 @@
     "perspective": "Positive",
     "description": "The right to vote empowers citizens to participate in democratic decision-making, ensuring representation, accountability, and the expression of public will in governance.",
     "imageUrl": "https://res.cloudinary.com/dj5ogcaln/image/upload/v1766932630/Gemini_Generated_Image_3xfdlq3xfdlq3xf_avltn6.jpg"
+  },
+  {
+    "name": "AI in Classrooms",
+    "perspective": "Both Positive and Negative",
+    "description": "AI tools can personalize lessons and give instant feedback, but over-reliance may weaken critical thinking and reduce meaningful human connection in schools.",
+    "imageUrl": "/Images/debate-ai-classroom.webp"
+  },
+  {
+    "name": "Social Media Age Limit (16+)",
+    "perspective": "Both Positive and Negative",
+    "description": "Setting a 16+ age limit on social media could protect teenagers' mental health and privacy, though critics question how effectively it can be enforced and whether it limits digital literacy.",
+    "imageUrl": "/Images/debate-social-media-age.webp"
+  },
+  {
+    "name": "Four-Day Work Week",
+    "perspective": "Both Positive and Negative",
+    "description": "A four-day work week can boost employee wellbeing and focus, while some industries worry about customer coverage, tight deadlines, and operational costs.",
+    "imageUrl": "/Images/debate-four-day-week.webp"
+  },
+  {
+    "name": "Banning Homework",
+    "perspective": "Both Positive and Negative",
+    "description": "Removing homework gives children more time for rest, family, and play, yet others argue regular practice at home builds discipline and reinforces classroom learning.",
+    "imageUrl": "/Images/debate-homework-ban.webp"
+  },
+  {
+    "name": "Online vs Offline College",
+    "perspective": "Both Positive and Negative",
+    "description": "Online degrees offer flexibility and lower costs for students everywhere, while offline campuses provide hands-on labs, peer networks, and richer social growth.",
+    "imageUrl": "/Images/debate-online-college.webp"
+  },
+  {
+    "name": "Cashless Society",
+    "perspective": "Both Positive and Negative",
+    "description": "Digital payments make transactions fast and transparent, but going fully cashless risks excluding people without smartphones or reliable internet and raises privacy concerns.",
+    "imageUrl": "/Images/debate-cashless.webp"
   }
 ]

@@ -11,6 +11,7 @@ export const ALL_MODES: ConversationMode[] = [
   "vocab",
   "story",
   "travel",
+  "interview",
 ];
 
 const ID_FIELDS = ["characterId", "debateId", "roleplayId", "travelId"] as const;

@@ -31,6 +31,14 @@ const ROLEPLAY_PERSONAS: Record<string, { aiName: string; aiRole: string; gender
     "Starlit Evening Date": { aiName: "Alex", aiRole: "dinner companion", gender: "neutral" },
     "Romantic Café Encounter": { aiName: "Sam", aiRole: "café companion", gender: "neutral" },
     "Sunset Beach Walk": { aiName: "Jordan", aiRole: "walking companion", gender: "neutral" },
+    "Doctor's Appointment": { aiName: "Dr. Mehta", aiRole: "general physician", gender: "female" },
+    "Opening a Bank Account": { aiName: "Arjun", aiRole: "bank officer", gender: "male" },
+    "Returning a Product": { aiName: "Sara", aiRole: "customer-service agent", gender: "female" },
+    "Calling Customer Support": { aiName: "Kevin", aiRole: "phone support agent", gender: "male" },
+    "Renting an Apartment": { aiName: "Priya", aiRole: "property agent", gender: "female" },
+    "Airport Check-in": { aiName: "Daniel", aiRole: "airline check-in agent", gender: "male" },
+    "Office Small Talk": { aiName: "Neha", aiRole: "friendly coworker", gender: "female" },
+    "Parent–Teacher Meeting": { aiName: "Mr. Thomas", aiRole: "class teacher", gender: "male" },
   };
 
 const DEBATE_OPPONENTS: Array<{ aiName: string; gender: "male" | "female" }> = [

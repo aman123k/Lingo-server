@@ -8,7 +8,8 @@ export type XpEventType =
   | "daily_goal"
   | "placement_test"
   | "session_summary"
-  | "debate_score";
+  | "debate_score"
+  | "word_review";
 
 export interface XpEvent {
   userId: mongoose.Types.ObjectId;
@@ -34,6 +35,7 @@ const xpEventSchema = new Schema<XpEventDocument>({
       "placement_test",
       "session_summary",
       "debate_score",
+      "word_review",
     ],
   },
   amount: { type: Number, required: true },

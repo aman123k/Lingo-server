@@ -58,5 +58,35 @@
     "description": "Stuck in a mountain cabin during a major snowstorm with no electricity. Jennifer is the caretaker. Discuss rationing food and firewood.",
     "imageUrl": "/Images/blizzard-cabin.webp",
     "perspective": "Survival"
+  },
+  {
+    "name": "Lost Luggage in Dubai",
+    "description": "Your suitcase never arrived at the baggage carousel in Dubai International Airport. Jennifer is your travel companion. Practice filing a baggage claim, describing your suitcase, and arranging essential supplies.",
+    "imageUrl": "/Images/travel-dubai-luggage.webp",
+    "perspective": "Survival"
+  },
+  {
+    "name": "Hospital Visit in Tokyo",
+    "description": "You have a high fever and need urgent care at a Tokyo clinic. Jennifer is your travel companion. Practice explaining symptoms, asking about insurance paperwork, and understanding medication instructions.",
+    "imageUrl": "/Images/travel-tokyo-hospital.webp",
+    "perspective": "Survival"
+  },
+  {
+    "name": "Monsoon Flood in Mumbai",
+    "description": "Heavy monsoon rain has flooded the streets and halted local trains in Mumbai. Jennifer is your travel companion. Discuss finding safe shelter, checking transit updates, and contacting your hotel.",
+    "imageUrl": "/Images/travel-mumbai-flood.webp",
+    "perspective": "Survival"
+  },
+  {
+    "name": "Overbooked Hotel in Singapore",
+    "description": "You arrive late at night in Singapore only to hear your hotel room was given away. Jennifer is your travel companion. Practice negotiating a comparable room, requesting a transfer, and confirming refund details.",
+    "imageUrl": "/Images/travel-singapore-hotel.webp",
+    "perspective": "Survival"
+  },
+  {
+    "name": "Missed Last Train in Berlin",
+    "description": "The last S-Bahn train has departed from an empty Berlin platform at midnight. Jennifer is your travel companion. Practice checking night bus routes, booking a safe ride, and confirming directions.",
+    "imageUrl": "/Images/travel-berlin-train.webp",
+    "perspective": "Survival"
   }
 ]

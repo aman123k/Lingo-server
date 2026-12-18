@@ -2,6 +2,7 @@ import cron, { ScheduledTask } from "node-cron";
 import client from "../config/redis";
 import { formatDateInTimezone } from "./plans";
 import { ensureWordOfDay } from "../modules/word-of-day/wordOfDay.controller";
+import { awardWeeklyLeagueBadges, getIsoWeekForDate } from "../modules/league/league.service";
 
 const tasks: ScheduledTask[] = [];
 
@@ -52,6 +53,19 @@ export const startCronJobs = (): void => {
     { timezone: "Asia/Kolkata" }
   );
   tasks.push(wodTask);
+
+  // Award weekly league top-3 badges every Monday at 00:05 Asia/Kolkata
+  const leagueTask = cron.schedule(
+    "5 0 * * 1",
+    () => {
+      const lastWeek = getIsoWeekForDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
+      void runWithCronLock("weekly-league", lastWeek, 6 * 24 * 60 * 60, async () => {
+        await awardWeeklyLeagueBadges(lastWeek);
+      });
+    },
+    { timezone: "Asia/Kolkata" }
+  );
+  tasks.push(leagueTask);
 };
 
 export const stopCronJobs = (): void => {
