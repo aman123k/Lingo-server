@@ -38,6 +38,7 @@ interface User {
     xp: number;
     awardedAt: Date;
   }>;
+  showInLeague?: boolean;
   // Incremented on logout / password change to revoke every previously issued token.
   tokenVersion: number;
   createdAt: Date;
@@ -95,6 +96,7 @@ const userSchema = new Schema<userDocument>({
       awardedAt: { type: Date, default: Date.now },
     },
   ],
+  showInLeague: { type: Boolean, default: false },
   tokenVersion: { type: Number, default: 0 },
   isSurveyComplete: { type: Boolean, required: true },
   createdAt: {

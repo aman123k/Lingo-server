@@ -158,17 +158,17 @@ Never commit `.env`. Only `.env.example` belongs in git.
 
 ## Scripts
 
-| Command                   | What it does                                                                 |
-| ------------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev`             | Start with nodemon; restarts when files change. Type `rs` to restart by hand |
-| `npm run build`           | Compile TypeScript to `build/`                                               |
-| `npm start`               | Run the compiled server                                                      |
-| `npm run db:sync`         | Import seed data from `src/data/seed` (currently travel scenarios only)      |
-| `npm run assign-voices`   | Give every character, roleplay, debate and travel scenario a Kokoro voice    |
-| `npm run audit-voices`    | Report items whose voice doesn't match the character's gender                |
-| `npm run tts-cache:clear` | Delete all cached audio files                                                |
-| `npm run formatter`       | Format code with Prettier                                                    |
-| `npm run formatter:check` | Check formatting                                                             |
+| Command                   | What it does                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`             | Start with nodemon; restarts when files change. Type `rs` to restart by hand          |
+| `npm run build`           | Compile TypeScript to `build/`                                                        |
+| `npm start`               | Run the compiled server                                                               |
+| `npm run db:sync`         | Upsert all 4 seed collections, drop legacy `name_1` index, and sync character indexes |
+| `npm run assign-voices`   | Give every character, roleplay, debate and travel scenario a Kokoro voice             |
+| `npm run audit-voices`    | Report items whose voice doesn't match the character's gender                         |
+| `npm run tts-cache:clear` | Delete all cached audio files                                                         |
+| `npm run formatter`       | Format code with Prettier                                                             |
+| `npm run formatter:check` | Check formatting                                                                      |
 
 `npx ts-node scripts/listRoutes.ts` prints every registered route.
 

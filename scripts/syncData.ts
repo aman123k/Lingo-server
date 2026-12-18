@@ -17,11 +17,15 @@ config();
 const dbUrl = process.env.DATABASE_URL || "mongodb://localhost:27017/englishTutor";
 const clientPublicDir = path.resolve(__dirname, "../../Lingo/public");
 
+const missingImages: string[] = [];
+
 const warnIfLocalImageMissing = (label: string, name: string, imageUrl: string) => {
   if (!imageUrl.startsWith("/Images/")) return;
   const diskPath = path.join(clientPublicDir, imageUrl.replace(/^\/+/, ""));
   if (!fs.existsSync(diskPath)) {
-    console.warn(`[WARN] Missing image for ${label} "${name}": ${diskPath}`);
+    const entry = `${label} "${name}" -> ${imageUrl}`;
+    missingImages.push(entry);
+    console.warn(`[WARN] Missing image: ${entry}`);
   }
 };
 
@@ -37,7 +41,15 @@ const syncDatabase = async () => {
     );
     console.log(`Migrated ${userMigration.modifiedCount} users to "free" plan.`);
 
-    // Sync character documents
+    // Drop legacy unique index `name_1` on characters if present, then sync schema indexes
+    const existingIndexes = await characterModel.collection.indexes();
+    if (existingIndexes.some((idx) => idx.name === "name_1")) {
+      await characterModel.collection.dropIndex("name_1");
+      console.log("Dropped legacy unique index name_1 on characters collection.");
+    }
+    await characterModel.syncIndexes();
+
+    // Sync default character documents (never touch user-owned custom characters)
     for (const item of charactersData) {
       warnIfLocalImageMissing("character", item.name, item.imageUrl);
       const updateFields: Record<string, unknown> = {
@@ -53,10 +65,11 @@ const syncDatabase = async () => {
       if ("voice" in item && item.voice) {
         updateFields.voice = item.voice;
         updateFields.voiceProfile = { voice: item.voice, speed: 1.0 };
+        updateFields.voiceLocked = true;
       }
 
       const updated = await characterModel.findOneAndUpdate(
-        { name: item.name },
+        { name: item.name, $or: [{ ownerId: { $exists: false } }, { ownerId: null }] },
         { $set: updateFields },
         { upsert: true, new: true }
       );
@@ -116,7 +129,16 @@ const syncDatabase = async () => {
       console.log(`Synced travel: ${updated.name} -> ${updated.imageUrl}`);
     }
 
-    console.log("Database synchronization completed!");
+    if (missingImages.length > 0) {
+      console.warn(`\n=== Missing seed images (${missingImages.length}) ===`);
+      for (const line of missingImages) {
+        console.warn(`- ${line}`);
+      }
+    }
+
+    console.log(
+      "\nDatabase synchronization completed! Remember to run `npm run assign-voices` to assign personas and voices to any new roleplays/debates."
+    );
   } catch (error) {
     console.error("Error syncing database:", error);
   } finally {

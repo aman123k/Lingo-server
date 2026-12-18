@@ -50,9 +50,10 @@ export const formatShortName = (fullName?: string): string => {
 export const recordLeagueXp = async (
   userId: string,
   languageLevel: string | undefined,
-  amount: number
+  amount: number,
+  isGuest = false
 ): Promise<void> => {
-  if (!Number.isFinite(amount) || amount <= 0) return;
+  if (isGuest || !Number.isFinite(amount) || amount <= 0) return;
   const isoWeek = getIsoWeekForDate(new Date());
   const bucket = getLevelBucket(languageLevel);
   const key = getLeagueKey(isoWeek, bucket);
@@ -61,6 +62,21 @@ export const recordLeagueXp = async (
     await client.expire(key, 60 * 60 * 24 * 14);
   } catch (err) {
     console.error("Redis league increment failed:", err);
+  }
+};
+
+export const removeUserFromLeagues = async (userId: string): Promise<void> => {
+  const currentWeek = getIsoWeekForDate(new Date());
+  const prevWeek = getIsoWeekForDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+  const weeks = [currentWeek, prevWeek];
+  try {
+    await Promise.all(
+      weeks.flatMap((week) =>
+        LEVEL_BUCKETS.map((bucket) => client.zRem(getLeagueKey(week, bucket), String(userId)))
+      )
+    );
+  } catch (err) {
+    console.error("Redis league removal failed:", err);
   }
 };
 

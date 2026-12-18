@@ -82,7 +82,8 @@ export const startInterview = async (req: Request, res: Response) => {
 
   if (!(await checkFeatureLimit(req, res, "interview"))) return;
 
-  const chatSessionId = cleanSessionId(req.body?.chatSessionId) || `interview-${Date.now()}`;
+  const requestedId = cleanSessionId(req.body?.chatSessionId);
+  const chatSessionId = requestedId !== "default" ? requestedId : `interview-${Date.now()}`;
   const topic = `${role} · ${seniority}`;
 
   try {
@@ -132,11 +133,38 @@ export const interviewChat = async (req: Request, res: Response) => {
         conversationMode: "interview",
         chatSessionId,
       })
-      .select("role topic")
+      .select("role topic content")
       .sort({ timestamp: 1 })
       .lean();
 
+    if (existing.length === 0 || existing[0]?.role !== "model") {
+      return res.status(400).json({
+        status: false,
+        message: "Start an interview first.",
+      });
+    }
+
     const userTurnsSoFar = existing.filter((m) => m.role === "user").length;
+    const isFinished =
+      userTurnsSoFar >= 6 ||
+      existing.some(
+        (m) => m.role === "model" && m.content.includes("Your interview scorecard is ready")
+      );
+    if (isFinished) {
+      let cachedScorecard: InterviewScorecard | null = null;
+      try {
+        const cached = await client.get(`interview_scorecard:${user._id}:${chatSessionId}`);
+        if (cached) cachedScorecard = JSON.parse(cached) as InterviewScorecard;
+      } catch {
+        cachedScorecard = null;
+      }
+      return res.status(409).json({
+        status: false,
+        message: "This interview is already complete.",
+        ...(cachedScorecard ? { scorecard: cachedScorecard } : {}),
+      });
+    }
+
     const topicStr =
       existing[0]?.topic || (typeof req.query.topic === "string" ? req.query.topic : "");
     const { role, seniority } = parseTopic(topicStr);

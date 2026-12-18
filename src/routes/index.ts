@@ -31,7 +31,11 @@ import { getLeague } from "../modules/league/league.controller";
 import { rephraseMessage, rephraseTts } from "../modules/conversations/rephrase.controller";
 import { getHints } from "../modules/conversations/hints.controller";
 import { getSessionSummary } from "../modules/conversations/sessionSummary.controller";
-import { checkPronunciation } from "../modules/conversations/pronunciation.controller";
+import {
+  checkPronunciation,
+  getPronunciationTargetText,
+  getPronunciationTts,
+} from "../modules/conversations/pronunciation.controller";
 import {
   getInterviewScorecard,
   interviewChat,
@@ -130,6 +134,8 @@ router.post("/api/hints", auth, assistLimiter, getHints);
 router.post("/api/session-summary", auth, assistLimiter, getSessionSummary);
 router.post("/api/debate/scorecard", auth, assistLimiter, getDebateScorecard);
 router.post("/api/pronunciation", auth, assistLimiter, checkPronunciation);
+router.get("/api/pronunciation/target", auth, getPronunciationTargetText);
+router.get("/api/tts/pronunciation", auth, ttsLimiter, getPronunciationTts);
 router.post("/api/vocab/lookup", auth, assistLimiter, lookupVocab);
 router.get("/api/words", auth, listWords);
 router.post("/api/words", auth, assistLimiter, saveWord);

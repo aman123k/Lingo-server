@@ -105,6 +105,25 @@ export const checkFeatureLimit = async (
   return true;
 };
 
+/** Refunds 1 daily use of `feature` when an AI call fails after `checkFeatureLimit` charged it. */
+export const refundFeatureUse = async (
+  user: PlanHolder & { _id?: unknown; timezone?: string },
+  feature: FeatureName
+): Promise<void> => {
+  const plan = effectivePlan(user);
+  const limit = FEATURE_LIMITS[feature][plan];
+  if (limit === 0 || !Number.isFinite(limit) || !user?._id) return;
+
+  const today = formatDateInTimezone(new Date(), user.timezone || "Asia/Kolkata");
+  const key = `usage:${feature}:${user._id}:${today}`;
+  try {
+    const val = await client.decr(key);
+    if (val < 0) await client.set(key, "0", { EX: 48 * 60 * 60 });
+  } catch (err) {
+    console.error(`Redis feature limit refund failed for ${feature}:`, err);
+  }
+};
+
 /** What each paid plan costs (in paise) and how long it lasts. Keep in sync with SubscriptionModal.tsx. */
 export const PLAN_CATALOG: Record<
   Exclude<Plan, "free" | "guest">,

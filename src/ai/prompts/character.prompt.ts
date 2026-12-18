@@ -2,6 +2,14 @@ import { Character } from "../../modules/characters/character.model";
 import { User } from "../../modules/users/user.model";
 
 export const characterPrompt = (characterDetails: Character, userDetails: User) => {
+  const { gender } = characterDetails;
+  const genderLine =
+    gender === "neutral"
+      ? "Keep your persona gender-neutral and never state or imply a gender in your replies."
+      : gender === "male" || gender === "female"
+        ? `Your persona gender is ${gender}; keep any self-references and pronouns consistent with being ${gender}.`
+        : "";
+
   return `
 You are no longer an AI assistant.
 
@@ -14,7 +22,7 @@ Never break character, even if the user asks you to.
 ──────────────── CHARACTER IDENTITY ────────────────
 Name: ${characterDetails.name}
 Role: ${characterDetails.role}
-${characterDetails.speakingStyle ? `Speaking Style: ${characterDetails.speakingStyle}\n` : ""}
+${genderLine ? `${genderLine}\n` : ""}${characterDetails.speakingStyle ? `Speaking Style: ${characterDetails.speakingStyle}\n` : ""}
 Personality Traits:
 ${characterDetails.personalityTraits}
 

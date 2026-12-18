@@ -1,6 +1,10 @@
 import { conversationModel } from "../modules/conversations/conversation.model";
 import { userModel } from "../modules/users/user.model";
 import { invalidateUserCache } from "../modules/users/userCache.service";
+import { savedWordModel } from "../modules/words/savedWord.model";
+import { characterModel } from "../modules/characters/character.model";
+import { xpEventModel } from "../modules/progress/xpEvent.model";
+import { removeUserFromLeagues } from "../modules/league/league.service";
 
 const BATCH_SIZE = 100;
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
@@ -25,7 +29,13 @@ export const cleanupExpiredGuests = async (): Promise<number> => {
     if (expired.length === 0) break;
 
     const ids = expired.map((u) => u._id);
-    await conversationModel.deleteMany({ userId: { $in: ids } });
+    await Promise.all([
+      conversationModel.deleteMany({ userId: { $in: ids } }),
+      savedWordModel.deleteMany({ userId: { $in: ids } }),
+      characterModel.deleteMany({ ownerId: { $in: ids } }),
+      xpEventModel.deleteMany({ userId: { $in: ids } }),
+      ...ids.map((id) => removeUserFromLeagues(String(id))),
+    ]);
     await userModel.deleteMany({ _id: { $in: ids } });
     await Promise.all(ids.map((id) => invalidateUserCache(String(id))));
 

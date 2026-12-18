@@ -3,6 +3,8 @@ import { Request, Response } from "express";
 import { ERROR_MESSAGES } from "../../shared/constants/messages";
 import { conversationModel } from "../conversations/conversation.model";
 import { contactModel } from "../support/contact.model";
+import { savedWordModel } from "../words/savedWord.model";
+import { characterModel } from "../characters/character.model";
 import { SafeUser, toPublicUser } from "./userCache.service";
 
 /** Neutralizes leading formula characters so exported cells cannot trigger Excel formula execution. */
@@ -17,13 +19,23 @@ const exportData = async (req: Request, res: Response) => {
     const user = req.user as SafeUser;
     const publicUser = toPublicUser(user) as Record<string, any>;
 
-    const [conversations, supportRequests] = await Promise.all([
+    const [conversations, supportRequests, savedWords, customCharacters] = await Promise.all([
       conversationModel
         .find({ userId: user._id })
         .select("-__v -userId")
         .sort({ timestamp: 1 })
         .lean(),
       contactModel.find({ userEmail: user.email }).select("-__v").lean(),
+      savedWordModel
+        .find({ userId: user._id })
+        .select("-__v -userId")
+        .sort({ createdAt: -1 })
+        .lean(),
+      characterModel
+        .find({ ownerId: user._id })
+        .select("-__v -ownerId")
+        .sort({ createdAt: -1 })
+        .lean(),
     ]);
 
     const workbook = new ExcelJS.Workbook();
@@ -97,6 +109,52 @@ const exportData = async (req: Request, res: Response) => {
         createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : "",
         subject: safeCell(item.subject || item.subTitle),
         message: safeCell(item.message || item.subDescription),
+      });
+    }
+
+    // 4. Saved Words sheet
+    const wordsSheet = workbook.addWorksheet("Saved Words");
+    wordsSheet.columns = [
+      { header: "Word", key: "word", width: 22 },
+      { header: "Meaning", key: "meaning", width: 45 },
+      { header: "Example", key: "example", width: 45 },
+      { header: "Translation", key: "translation", width: 24 },
+      { header: "Source", key: "source", width: 14 },
+      { header: "Interval Days", key: "intervalDays", width: 14 },
+      { header: "Created At", key: "createdAt", width: 24 },
+    ];
+    wordsSheet.getRow(1).font = { bold: true };
+    for (const w of savedWords as Record<string, any>[]) {
+      wordsSheet.addRow({
+        word: safeCell(w.word),
+        meaning: safeCell(w.meaning),
+        example: safeCell(w.example),
+        translation: safeCell(w.translation),
+        source: safeCell(w.source),
+        intervalDays: w.intervalDays ?? 1,
+        createdAt: w.createdAt ? new Date(w.createdAt).toISOString() : "",
+      });
+    }
+
+    // 5. Custom Characters sheet
+    const charSheet = workbook.addWorksheet("Custom Characters");
+    charSheet.columns = [
+      { header: "Name", key: "name", width: 24 },
+      { header: "Role", key: "role", width: 28 },
+      { header: "Gender", key: "gender", width: 12 },
+      { header: "Voice", key: "voice", width: 16 },
+      { header: "Traits", key: "traits", width: 32 },
+      { header: "Backstory", key: "backstory", width: 55 },
+    ];
+    charSheet.getRow(1).font = { bold: true };
+    for (const c of customCharacters as Record<string, any>[]) {
+      charSheet.addRow({
+        name: safeCell(c.name),
+        role: safeCell(c.role),
+        gender: safeCell(c.gender),
+        voice: safeCell(c.voice),
+        traits: safeCell(Array.isArray(c.personalityTraits) ? c.personalityTraits.join(", ") : ""),
+        backstory: safeCell(c.backstory),
       });
     }
 

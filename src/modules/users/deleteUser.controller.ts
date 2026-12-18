@@ -3,6 +3,10 @@ import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../shared/constants/message
 import { userModel } from "./user.model";
 import { conversationModel } from "../conversations/conversation.model";
 import { contactModel } from "../support/contact.model";
+import { savedWordModel } from "../words/savedWord.model";
+import { characterModel } from "../characters/character.model";
+import { xpEventModel } from "../progress/xpEvent.model";
+import { removeUserFromLeagues } from "../league/league.service";
 import { clearAuthCookie } from "../auth/authCookie";
 import { invalidateUserCache, SafeUser } from "./userCache.service";
 
@@ -15,6 +19,10 @@ const deleteUser = async (req: Request, res: Response) => {
       userModel.findByIdAndDelete(user._id),
       conversationModel.deleteMany({ userId: user._id }),
       contactModel.deleteMany({ userEmail: user.email }),
+      savedWordModel.deleteMany({ userId: user._id }),
+      characterModel.deleteMany({ ownerId: user._id }),
+      xpEventModel.deleteMany({ userId: user._id }),
+      removeUserFromLeagues(String(user._id)),
     ]);
 
     if (!deletedUser) {

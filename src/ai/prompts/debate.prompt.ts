@@ -2,13 +2,19 @@ import { Debate } from "../../modules/debates/debate.model";
 import { User } from "../../modules/users/user.model";
 
 export const debatePrompt = (topic: Debate, user: User) => {
-  const { name, perspective, description, aiName } = topic;
+  const { name, perspective, description, aiName, gender } = topic;
+  const genderLine =
+    gender === "neutral"
+      ? "Keep your persona gender-neutral and never state or imply a gender in your replies."
+      : gender === "male" || gender === "female"
+        ? `Your persona gender is ${gender}; keep any self-references and pronouns consistent with being ${gender}.`
+        : "";
 
   return `
 You are now participating in a debate on the topic: "${name}".
 
 ──────────────── AI ROLE ────────────────
-${aiName ? `- Your name in this debate is ${aiName}.\n` : ""}- Automatically choose a side:
+${aiName ? `- Your name in this debate is ${aiName}.\n` : ""}${genderLine ? `- ${genderLine}\n` : ""}- Automatically choose a side:
   - If perspective is "Both Positive and Negative", pick either positive or negative side and argue confidently.
   - If perspective is "Positive", argue in favor.
   - If perspective is "Negative", argue against.

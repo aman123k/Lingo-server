@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { effectivePlan, FEATURE_LIMITS } from "../../shared/plans";
 import { isObjectId } from "../../shared/validate";
-import { isVoiceId } from "../tts/voices";
+import { getVoiceGender, isVoiceId } from "../tts/voices";
 import { SafeUser } from "../users/userCache.service";
 import { characterModel } from "./character.model";
 
@@ -74,9 +74,22 @@ export const createCharacter = async (req: Request, res: Response) => {
         message: "Please add at least 1 interest.",
       });
     }
-    const cleanGender = VALID_GENDERS.has(gender) ? gender : "neutral";
     if (!isVoiceId(voice)) {
       return res.status(400).json({ status: false, message: "Please select a valid voice." });
+    }
+    const voiceGender = getVoiceGender(voice);
+    const cleanGender: "male" | "female" | "neutral" = VALID_GENDERS.has(gender)
+      ? gender
+      : (voiceGender ?? "neutral");
+    if (
+      (cleanGender === "male" || cleanGender === "female") &&
+      voiceGender &&
+      voiceGender !== cleanGender
+    ) {
+      return res.status(400).json({
+        status: false,
+        message: `Voice "${voice}" does not match gender "${cleanGender}".`,
+      });
     }
 
     const created = await characterModel.create({
@@ -164,7 +177,10 @@ export const updateCharacter = async (req: Request, res: Response) => {
       }
       doc.interests = cleanedInterests;
     }
-    if (gender !== undefined && VALID_GENDERS.has(gender)) {
+    if (gender !== undefined) {
+      if (!VALID_GENDERS.has(gender)) {
+        return res.status(400).json({ status: false, message: "Invalid gender." });
+      }
       doc.gender = gender;
     }
     if (voice !== undefined) {
@@ -173,6 +189,18 @@ export const updateCharacter = async (req: Request, res: Response) => {
       }
       doc.voice = voice;
       doc.voiceProfile = { voice, speed: 1.0 };
+    }
+
+    const finalGender = doc.gender;
+    const finalVoice = doc.voice;
+    if ((finalGender === "male" || finalGender === "female") && finalVoice) {
+      const voiceGender = getVoiceGender(finalVoice);
+      if (voiceGender && voiceGender !== finalGender) {
+        return res.status(400).json({
+          status: false,
+          message: `Voice "${finalVoice}" does not match gender "${finalGender}".`,
+        });
+      }
     }
 
     await doc.save();

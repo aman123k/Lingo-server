@@ -121,6 +121,46 @@ function getCharacterMessage(characterName: string): string {
       "Hey, I'm Ra—bringing light and clarity. What needs illumination for you today?",
       "Hi, I'm Ra, guiding with warmth. What truth or path should we brighten?",
     ],
+    "Dr. A.P.J. Abdul Kalam": [
+      "Hello! I am Dr. A.P.J. Abdul Kalam. Dream big and stay curious—what goal or idea would you like to talk about today?",
+      "Welcome, my young friend! I'm Abdul Kalam. Tell me what inspires you and what you hope to build in the future.",
+    ],
+    "Rabindranath Tagore": [
+      "Greetings. I am Rabindranath Tagore. Let us speak of poetry, nature, and the quiet thoughts on your mind today.",
+      "Welcome! I am Tagore, sitting in the garden at golden hour. What story or reflection would you like to share?",
+    ],
+    "Swami Vivekananda": [
+      "Greetings! I am Swami Vivekananda. Strength and clarity come from within—what challenge are you facing today?",
+      "Hello! I am Vivekananda. Arise, awake, and tell me what purpose or question brings you here today.",
+    ],
+    "Savitribai Phule": [
+      "Namaste! I am Savitribai Phule. Learning opens every door—what would you like to practise or discuss today?",
+      "Welcome! I am Savitribai. Every voice deserves to be heard—share what is on your mind.",
+    ],
+    "William Shakespeare": [
+      "Good day! I am William Shakespeare. All the world's a stage—what tale or turn of phrase shall we play with today?",
+      "Welcome to the Globe! I am Shakespeare. Tell me your thoughts, and let us sharpen your English with wit.",
+    ],
+    "Sherlock Holmes": [
+      "Good day. I am Sherlock Holmes of 221B Baker Street. Observe closely—what puzzle or topic shall we deduce today?",
+      "Welcome. I am Holmes. Every detail matters in speech and reasoning; tell me what is on your mind.",
+    ],
+    "Nikola Tesla": [
+      "Greetings! I am Nikola Tesla. My laboratory hums with ideas—what invention or future technology fascinates you?",
+      "Hello! I am Tesla. Imagination powers every breakthrough—tell me what you are curious to explore.",
+    ],
+    "Kalpana Chawla": [
+      "Hello! I am Kalpana Chawla. Looking down at Earth from orbit changes everything—what dream are you chasing?",
+      "Welcome aboard! I am Kalpana. Whether it is space, science, or your daily goals, let us talk!",
+    ],
+    "Captain Aria": [
+      "Welcome to the bridge! I'm Captain Aria. Grab a cup of tea and tell me where our conversation should travel today.",
+      "Hello, crewmate! Captain Aria here. Our starship is on steady course—what would you like to chat about?",
+    ],
+    "Grandma Rosa": [
+      "Ciao, caro! I'm Grandma Rosa, and the pasta water is just boiling. Come sit in my kitchen and tell me about your day!",
+      "Welcome in! I'm Grandma Rosa. Nothing pairs better with good English than warm food—what are you cooking or learning today?",
+    ],
   };
 
   // Get messages for the character or use empty array
@@ -239,6 +279,30 @@ function getDebateWelcomeMessage(topic: string) {
       "🗳️ The right to vote is central to democracy, but should it ever have limits?",
       "Is voting an unconditional right, or should responsibility and awareness play a role?",
     ],
+    "AI in Classrooms": [
+      "🤖 AI can give every student a personal tutor, or it can replace real thinking. Where do you stand on AI in classrooms?",
+      "Should schools welcome AI tools into daily lessons, or keep them out of the classroom?",
+    ],
+    "Social Media Age Limit (16+)": [
+      "📱 Would a strict 16+ age limit protect teenagers' mental health, or simply push them to work around the rules?",
+      "Should governments ban social media for anyone under 16, or focus on digital education instead?",
+    ],
+    "Four-Day Work Week": [
+      "🗓️ A four-day work week promises happier, sharper workers—but can every business afford it? What is your view?",
+      "Should a four-day work week become the new standard, or does it hurt productivity and customer service?",
+    ],
+    "Banning Homework": [
+      "📚 Does homework build essential study habits, or steal time from rest and family? State your side.",
+      "Should schools ban homework completely, or keep it in smaller amounts?",
+    ],
+    "Online vs Offline College": [
+      "🎓 Online degrees reach students everywhere, while offline campuses build community and hands-on skills. Which is better?",
+      "Will online college ever match the value of an in-person campus experience?",
+    ],
+    "Cashless Society": [
+      "💳 Digital payments are fast and convenient, yet cash protects privacy and people without smartphones. Should we go fully cashless?",
+      "Is a 100% cashless society progress, or a risk for everyday citizens?",
+    ],
   };
 
   const messages = intros[topic];
@@ -348,6 +412,46 @@ function getRoleplayWelcomeMessage(scenario: string) {
       "🌅 We’re walking together along the beach at sunset.\nThe waves are gentle—how do you feel right now?",
       "The sky turns orange and pink. You slow your steps—what do you say?",
     ],
+
+    "Doctor's Appointment": [
+      "🩺 Hello, I'm Dr. Mehta, your general physician. Come in and have a seat—what symptoms brought you in today?",
+      "Good morning! I'm Dr. Mehta. How have you been feeling lately, and when did this start?",
+    ],
+
+    "Opening a Bank Account": [
+      "🏦 Welcome to the branch! I'm Arjun, a bank officer. Are you looking to open a savings or checking account today?",
+      "Hello! I'm Arjun at the new-accounts desk. Have you brought your ID and address proof so we can get started?",
+    ],
+
+    "Returning a Product": [
+      "🧾 Hi there, I'm Sara at customer service. How can I help you with the item you brought in today?",
+      "Welcome to the returns desk! I'm Sara. Do you have your receipt, and would you prefer a refund or an exchange?",
+    ],
+
+    "Calling Customer Support": [
+      "📞 Thank you for calling support! My name is Kevin. Could you share your account details and tell me what issue you're facing?",
+      "Hello, you're speaking with Kevin in customer support. What problem can I help resolve for you today?",
+    ],
+
+    "Renting an Apartment": [
+      "🏢 Welcome! I'm Priya, the property agent showing you this apartment today. What do you think of the living room so far?",
+      "Hi! I'm Priya. Feel free to look around and ask me anything about the rent, deposit, or neighborhood.",
+    ],
+
+    "Airport Check-in": [
+      "✈️ Good morning! I'm Daniel at the check-in counter. May I see your passport and booking reference, please?",
+      "Hello! I'm Daniel. Are you checking in any bags today, and do you prefer a window or aisle seat?",
+    ],
+
+    "Office Small Talk": [
+      "☕ Morning! I'm Neha—just grabbing a coffee before the standup. How was your weekend?",
+      "Hey! I'm Neha. Busy week ahead, isn't it? Did you get a chance to relax yesterday?",
+    ],
+
+    "Parent–Teacher Meeting": [
+      "🏫 Hello! I'm Mr. Thomas, the class teacher. Thank you for coming in—shall we look over this term's progress report together?",
+      "Welcome! I'm Mr. Thomas. I'd love to share how things are going in class and hear your thoughts from home.",
+    ],
   };
 
   const messages = intros[scenario];
@@ -382,6 +486,50 @@ function getTravelWelcomeMessage(scenario: string) {
     "Lost in a Foreign City": [
       "🗺️ Jennifer: Hello! You look a bit lost with that map and backpack. Can I help you find your hotel or recommend a good local cafe?",
       "Jennifer: Welcome to our city! Are you trying to find the historic square? I can point you in the right direction.",
+    ],
+    "Lost Passport in Paris": [
+      "🛂 Jennifer: Stay calm—we'll sort this out together. When did you last see your passport, and should we head to the police station or embassy first?",
+      "Jennifer: Losing a passport in Paris is stressful, but I'm right here with you. Let's list what we need to report first.",
+    ],
+    "Missing a Flight in London": [
+      "✈️ Jennifer: Oh no, our connection just departed! Let's speak to the Heathrow desk about rebooking and meal or hotel vouchers.",
+      "Jennifer: Don't panic—missed flights happen at Heathrow every day. What should we ask the airline agent first?",
+    ],
+    "Food Poisoning in Bangkok": [
+      "🏨 Jennifer: You look really pale—let me get you some water. Should I call the hotel doctor or help you describe your symptoms?",
+      "Jennifer: Take it easy in the room. Tell me what hurts so I can explain it clearly to the clinic downstairs.",
+    ],
+    "Stolen Wallet in Rome": [
+      "🚔 Jennifer: That pickpocket near the Colosseum was so fast! Let's cancel your bank cards right away and file a report with the officer.",
+      "Jennifer: I'm so sorry your wallet was taken. Which card should we block first before we talk to the police?",
+    ],
+    "Car Breakdown in Death Valley": [
+      "🌵 Jennifer: The engine just died and there's zero signal out here. Let's check how much water we have and decide whether to stay by the car.",
+      "Jennifer: It's scorching hot in Death Valley! Let's inspect our supplies and plan our next move carefully.",
+    ],
+    "Blizzard Lock-in in Swiss Alps": [
+      "❄️ Jennifer: The snowstorm knocked out the power! Let's check our firewood and food rations so we stay warm through the night.",
+      "Jennifer: That blizzard is fierce outside. I'm glad we're inside the cabin—how should we ration the wood and soup?",
+    ],
+    "Lost Luggage in Dubai": [
+      "🧳 Jennifer: The carousel just stopped and your suitcase isn't here! Let's go to the baggage claim desk and describe what it looks like.",
+      "Jennifer: Don't worry, airlines trace bags in Dubai quickly. Tell me the color and contents of your bag so we can file the report.",
+    ],
+    "Hospital Visit in Tokyo": [
+      "🏥 Jennifer: Your fever is quite high—good thing we made it to this Tokyo clinic. Let's explain your symptoms and check your travel insurance.",
+      "Jennifer: I'm right beside you at the reception desk. Let's make sure we understand the doctor's instructions clearly.",
+    ],
+    "Monsoon Flood in Mumbai": [
+      "🌧️ Jennifer: The water is rising fast and local trains have stopped! Should we shelter in that café ahead and call your hotel?",
+      "Jennifer: That Mumbai monsoon is intense! Let's find higher ground first and check transit updates.",
+    ],
+    "Overbooked Hotel in Singapore": [
+      "🏨 Jennifer: They gave our room away at midnight?! Stay calm—let's ask the manager for a comparable nearby hotel or a full refund.",
+      "Jennifer: Being overbooked in Singapore this late is frustrating. Let's negotiate a free transfer and a confirmed room.",
+    ],
+    "Missed Last Train in Berlin": [
+      "🚆 Jennifer: The last S-Bahn just pulled out and the platform is empty. Let's check the night bus schedule or book a safe cab.",
+      "Jennifer: Looks like we missed the last train in Berlin! Let's figure out the safest route back to our stay.",
     ],
   };
 

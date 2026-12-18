@@ -134,7 +134,7 @@ export const awardXp = async (
   );
 
   await invalidateUserCache(userId);
-  await recordLeagueXp(userId, user.languageLevel, actualAmount);
+  await recordLeagueXp(userId, user.languageLevel, actualAmount, Boolean(user.isGuest));
 
   let dailyGoalHit = false;
   if (type === "message_sent") {

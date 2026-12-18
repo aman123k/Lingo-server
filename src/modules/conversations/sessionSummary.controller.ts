@@ -4,7 +4,7 @@ import client from "../../config/redis";
 import { generateJson, getLastConversations } from "../../ai/genaiClient";
 import { sessionSummaryPrompt, wrapTranscript } from "../../ai/prompts/sessionSummary.prompt";
 import { ERROR_MESSAGES } from "../../shared/constants/messages";
-import { checkFeatureLimit } from "../../shared/plans";
+import { checkFeatureLimit, refundFeatureUse } from "../../shared/plans";
 import { awardXp } from "../progress/xp.service";
 import { SafeUser } from "../users/userCache.service";
 import { parseMode, scopeFilter } from "./chatScope";
@@ -75,6 +75,7 @@ export const getSessionSummary = async (req: Request, res: Response) => {
       .filter(Boolean)
       .join(":") || "none";
 
+  let chargedLimit = false;
   try {
     const messages = await getLastConversations(
       String(user._id),
@@ -111,6 +112,7 @@ export const getSessionSummary = async (req: Request, res: Response) => {
     }
 
     if (!(await checkFeatureLimit(req, res, "sessionSummary"))) return;
+    chargedLimit = true;
 
     const chronological = [...messages].reverse();
     const transcript = chronological
@@ -146,6 +148,7 @@ export const getSessionSummary = async (req: Request, res: Response) => {
       xpAwarded: xp?.awarded ?? 0,
     });
   } catch (err) {
+    if (chargedLimit) await refundFeatureUse(user, "sessionSummary");
     console.error("Session summary failed:", err);
     return res.status(503).json({
       status: false,

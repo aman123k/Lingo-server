@@ -58,6 +58,9 @@ const updateUser = async (req: Request, res: Response) => {
       if (translationLanguage) update.translationLanguage = translationLanguage;
       if (languageLevel) update.languageLevel = languageLevel;
       if (learningStyle) update.learningStyle = learningStyle;
+      if (typeof req.body?.showInLeague === "boolean") {
+        update.showInLeague = req.body.showInLeague;
+      }
 
       // Saved translations are in the old language: drop them so they're re-translated on demand.
       if (translationLanguage && translationLanguage !== user.translationLanguage) {
