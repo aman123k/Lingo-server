@@ -5,12 +5,7 @@ import { userModel } from "../users/user.model";
 import { ERROR_MESSAGES } from "../../shared/constants/messages";
 import client from "../../config/redis";
 import { nextExpiry, PLAN_CATALOG } from "../../shared/plans";
-import {
-  invalidateUserCache,
-  SafeUser,
-  toPublicUser,
-  toSafeUser,
-} from "../users/userCache.service";
+import { refreshUserCache, SafeUser, toPublicUser, toSafeUser } from "../users/userCache.service";
 
 type PaidPlan = keyof typeof PLAN_CATALOG;
 
@@ -57,7 +52,8 @@ const applyPayment = async (order: OrderRecord, paymentId: string) => {
   user.subscriptionPlan = order.plan;
   user.subscriptionExpiresAt = nextExpiry(user, order.plan);
   await user.save();
-  await invalidateUserCache(order.userId);
+  // Put the upgraded user straight into Redis so every request sees the new plan immediately.
+  await refreshUserCache(user);
   return user;
 };
 
