@@ -29,6 +29,11 @@ import {
   previewVoice,
   updateUserVoice,
 } from "../controller/tts/voiceController";
+import { updateTimezone } from "../controller/user/updateTimezone";
+import { getProgressXp } from "../controller/progress/xpController";
+import { rephraseMessage, rephraseTts } from "../controller/chats/rephraseController";
+import { getHints } from "../controller/chats/hintsController";
+import { getWordOfDay, getWordOfDayTts } from "../controller/wordOfDay/wordOfDayController";
 import verifyTokenMiddleware from "../middleware/verifyToken";
 import sentOtp from "../controller/otp/sentOtp";
 import verifyOtp from "../controller/otp/verifyOtp";
@@ -93,6 +98,15 @@ router.get("/api/tts", auth, ttsLimiter, getTtsAudio);
 router.get("/api/voices", auth, getVoices);
 router.get("/api/voices/preview", auth, ttsLimiter, previewVoice);
 router.patch("/api/user/voice", auth, blockGuests, assistLimiter, updateUserVoice);
+router.patch("/api/user/timezone", auth, updateTimezone);
+
+// ── Phase 1: XP, Rephrase, Hints, Word of the Day ──
+router.get("/api/progress/xp", auth, getProgressXp);
+router.post("/api/rephrase", auth, assistLimiter, rephraseMessage);
+router.get("/api/tts/rephrase", auth, ttsLimiter, rephraseTts);
+router.post("/api/hints", auth, assistLimiter, getHints);
+router.get("/api/word-of-day", auth, getWordOfDay);
+router.get("/api/tts/word", auth, ttsLimiter, getWordOfDayTts);
 
 // ── Content + history ──
 router.get("/api/chatHistory", auth, chatHistory);

@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
 import { conversationModel, ConversationMode } from "../../model/conversationModel";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
-import { buildContents, generate, getLastConversations, AIMsg } from "./genaiClient";
+import { buildContents, generate, generateStream, getLastConversations, AIMsg } from "./genaiClient";
 import { DAILY_LIMITS, effectivePlan, MODE_LABELS } from "../plans";
 import { cleanSessionId } from "../validate";
 import { SafeUser } from "../userCache";
 import { resolveVoice } from "../tts/voices";
+import { awardXp } from "../xp";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
@@ -109,6 +110,99 @@ export const runConversation = async (req: Request, res: Response, options: RunO
     { role: "user", content },
   ];
 
+  const wantsStream = req.query.stream === "1";
+
+  const saveAndBuildPayload = async (replyText: string) => {
+    const userTimestamp = new Date();
+    const modelTimestamp = new Date(userTimestamp.getTime() + 50);
+    const base = { conversationMode: mode, userId: user._id, chatSessionId, ...fields };
+
+    const [userMsg, modelMsg] = await Promise.all([
+      conversationModel.create({ ...base, role: "user", content, timestamp: userTimestamp }),
+      conversationModel.create({ ...base, role: "model", content: replyText, timestamp: modelTimestamp }),
+    ]);
+
+    const [{ voice, speed }, xp] = await Promise.all([
+      resolveVoice(user, modelMsg),
+      awardXp(user._id, "message_sent", 2, String(userMsg._id)).catch(() => null),
+    ]);
+
+    const replyPayload = {
+      ...modelMsg.toObject(),
+      voice,
+      voiceKey: `${voice}-${speed}`,
+    };
+
+    const newUsage: Usage =
+      usage.limit === null
+        ? usage
+        : { ...usage, used: usage.used + 1, remaining: Math.max(0, (usage.remaining ?? 0) - 1) };
+
+    return { reply: replyPayload, userMessage: userMsg, usage: newUsage, xp };
+  };
+
+  if (wantsStream) {
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders?.();
+
+    const abortController = new AbortController();
+    let aborted = false;
+    req.on("close", () => {
+      if (!res.writableEnded) {
+        aborted = true;
+        abortController.abort();
+      }
+    });
+
+    const heartbeat = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(": heartbeat\n\n");
+        (res as any).flush?.();
+      }
+    }, 15_000);
+
+    let fullReply = "";
+    try {
+      for await (const chunk of generateStream(
+        buildContents(turns),
+        systemInstruction,
+        "chat",
+        abortController.signal
+      )) {
+        if (aborted) break;
+        fullReply += chunk;
+        res.write(`event: token\ndata: ${JSON.stringify({ t: chunk })}\n\n`);
+        (res as any).flush?.();
+      }
+
+      if (aborted || !fullReply.trim()) {
+        if (!aborted && !res.writableEnded) {
+          res.write(`event: error\ndata: ${JSON.stringify({ message: ERROR_MESSAGES.AI_BUSY })}\n\n`);
+          res.end();
+        }
+        return;
+      }
+
+      const payload = await saveAndBuildPayload(fullReply.trim());
+      if (!aborted && !res.writableEnded) {
+        res.write(`event: done\ndata: ${JSON.stringify({ status: true, ...payload })}\n\n`);
+        res.end();
+      }
+    } catch (err) {
+      console.error(ERROR_MESSAGES.CHAT_RESPONSE_ERROR, err);
+      if (!aborted && !res.writableEnded) {
+        res.write(`event: error\ndata: ${JSON.stringify({ message: ERROR_MESSAGES.AI_BUSY })}\n\n`);
+        res.end();
+      }
+    } finally {
+      clearInterval(heartbeat);
+    }
+    return;
+  }
+
   let reply: string;
   try {
     reply = await generate(buildContents(turns), systemInstruction, "chat");
@@ -117,32 +211,10 @@ export const runConversation = async (req: Request, res: Response, options: RunO
     return res.status(503).json({ status: false, message: ERROR_MESSAGES.AI_BUSY });
   }
 
-  const userTimestamp = new Date();
-  const modelTimestamp = new Date(userTimestamp.getTime() + 50);
-  const base = { conversationMode: mode, userId: user._id, chatSessionId, ...fields };
-
-  const [userMsg, modelMsg] = await Promise.all([
-    conversationModel.create({ ...base, role: "user", content, timestamp: userTimestamp }),
-    conversationModel.create({ ...base, role: "model", content: reply, timestamp: modelTimestamp }),
-  ]);
-
-  const newUsage: Usage =
-    usage.limit === null
-      ? usage
-      : { ...usage, used: usage.used + 1, remaining: Math.max(0, (usage.remaining ?? 0) - 1) };
-
-  const { voice, speed } = await resolveVoice(user, modelMsg);
-  const replyPayload = {
-    ...modelMsg.toObject(),
-    voice,
-    voiceKey: `${voice}-${speed}`,
-  };
-
+  const payload = await saveAndBuildPayload(reply);
   return res.status(200).json({
     status: true,
     message: SUCCESS_MESSAGES.CHAT_RESPONSE,
-    reply: replyPayload,
-    userMessage: userMsg,
-    usage: newUsage,
+    ...payload,
   });
 };

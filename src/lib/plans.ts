@@ -1,6 +1,109 @@
+import { Request, Response } from "express";
 import { ConversationMode } from "../model/conversationModel";
+import client from "../redis/redisClient";
 
 export type Plan = "guest" | "free" | "gold" | "platinum";
+
+export type FeatureName =
+  | "rephrase"
+  | "hints"
+  | "vocabLookup"
+  | "sessionSummary"
+  | "debateScorecard"
+  | "customCharacters"
+  | "interview"
+  | "pronunciation";
+
+/** Daily per-feature limits (total for customCharacters). 0 = locked, Infinity = unlimited. */
+export const FEATURE_LIMITS: Record<FeatureName, Record<Plan, number>> = {
+  rephrase: { guest: 2, free: 5, gold: 30, platinum: Infinity },
+  hints: { guest: 2, free: 5, gold: 30, platinum: Infinity },
+  vocabLookup: { guest: 3, free: 20, gold: 100, platinum: Infinity },
+  sessionSummary: { guest: 0, free: 2, gold: 10, platinum: Infinity },
+  debateScorecard: { guest: 0, free: 0, gold: 5, platinum: Infinity },
+  customCharacters: { guest: 0, free: 0, gold: 3, platinum: 10 },
+  interview: { guest: 0, free: 1, gold: 3, platinum: Infinity },
+  pronunciation: { guest: 0, free: 3, gold: 20, platinum: Infinity },
+};
+
+/** Formats a Date as YYYY-MM-DD in the given IANA timezone (defaults to Asia/Kolkata). */
+export const formatDateInTimezone = (
+  date: Date = new Date(),
+  timezone = "Asia/Kolkata"
+): string => {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone || "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const y = parts.find((p) => p.type === "year")?.value ?? "1970";
+    const m = parts.find((p) => p.type === "month")?.value ?? "01";
+    const d = parts.find((p) => p.type === "day")?.value ?? "01";
+    return `${y}-${m}-${d}`;
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+};
+
+/**
+ * Enforces `FEATURE_LIMITS[feature]` using Redis INCR with a 48 h TTL.
+ * Sends a 403 JSON response with `{ isLimitReached: true, plan, usage }` and returns `false` when blocked.
+ */
+export const checkFeatureLimit = async (
+  req: Request,
+  res: Response,
+  feature: FeatureName
+): Promise<boolean> => {
+  const user = req.user;
+  const plan = effectivePlan(user);
+  const limit = FEATURE_LIMITS[feature][plan];
+
+  if (limit === 0) {
+    res.status(403).json({
+      status: false,
+      isLimitReached: true,
+      plan,
+      usage: { used: 0, limit: 0 },
+      message:
+        plan === "guest"
+          ? "Create a free account to use this"
+          : "Upgrade your plan to use this feature.",
+    });
+    return false;
+  }
+
+  if (!Number.isFinite(limit)) {
+    return true;
+  }
+
+  const today = formatDateInTimezone(new Date(), user?.timezone || "Asia/Kolkata");
+  const key = `usage:${feature}:${user._id}:${today}`;
+  try {
+    const used = await client.incr(key);
+    if (used === 1) {
+      await client.expire(key, 48 * 60 * 60);
+    }
+    if (used > limit) {
+      res.status(403).json({
+        status: false,
+        isLimitReached: true,
+        plan,
+        usage: { used: limit, limit },
+        message:
+          plan === "guest"
+            ? "Daily guest limit reached. Create a free account for more."
+            : `Daily limit of ${limit} reached. Upgrade for more, or come back tomorrow.`,
+      });
+      return false;
+    }
+  } catch (err) {
+    console.error(`Redis feature limit check failed for ${feature}:`, err);
+  }
+
+  return true;
+};
 
 /** What each paid plan costs (in paise) and how long it lasts. Keep in sync with SubscriptionModal.tsx. */
 export const PLAN_CATALOG: Record<Exclude<Plan, "free" | "guest">, { amountInPaise: number; durationDays: number }> = {

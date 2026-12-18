@@ -153,6 +153,116 @@ export const generate = async (
   throw lastError;
 };
 
+/**
+ * Generates structured JSON using `responseMimeType: "application/json"` and `responseSchema`.
+ * Validates JSON parsing and retries once on invalid JSON.
+ */
+export const generateJson = async <T>(
+  contents: ReturnType<typeof buildContents> | string,
+  systemInstruction: string,
+  schema: Record<string, unknown>,
+  kind: GenerationKind = "utility"
+): Promise<T> => {
+  const ai = getClient();
+  let lastError: unknown;
+
+  for (const model of MODEL_CHAINS[kind]()) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction,
+            maxOutputTokens: MAX_OUTPUT_TOKENS[kind],
+            thinkingConfig: { thinkingLevel: thinkingFor(model) },
+            responseMimeType: "application/json",
+            responseSchema: schema as any,
+            temperature: 0,
+            httpOptions: { timeout: REQUEST_TIMEOUT_MS[kind] },
+          },
+        });
+        const raw = response.text?.trim();
+        if (!raw) throw new Error(`Empty JSON response from ${model}`);
+        const parsed = JSON.parse(raw) as T;
+        if (parsed === null || typeof parsed !== "object") {
+          throw new Error("Parsed JSON is not an object");
+        }
+        return parsed;
+      } catch (err: any) {
+        lastError = err;
+        const status = Number(err?.status);
+        const isJsonErr =
+          err instanceof SyntaxError || /Parsed JSON|Empty JSON/i.test(String(err?.message));
+        if (isJsonErr && attempt === 0) {
+          continue;
+        }
+        const timedOut =
+          err?.name === "AbortError" || /timed? ?out|aborted/i.test(String(err?.message));
+        if (timedOut || RETRYABLE_STATUS.has(status) || isJsonErr) {
+          break; // Try next model
+        }
+        throw err;
+      }
+    }
+  }
+
+  throw lastError;
+};
+
+/**
+ * Streams a reply token-by-token. Falls back to the next model ONLY before the first
+ * chunk is yielded; once streaming starts, any error propagates to the caller.
+ */
+export async function* generateStream(
+  contents: ReturnType<typeof buildContents> | string,
+  systemInstruction: string,
+  kind: GenerationKind = "chat",
+  signal?: AbortSignal
+): AsyncGenerator<string, void, unknown> {
+  const ai = getClient();
+  let lastError: unknown;
+
+  for (const model of MODEL_CHAINS[kind]()) {
+    if (signal?.aborted) return;
+    let emitted = false;
+    try {
+      const stream = await ai.models.generateContentStream({
+        model,
+        contents,
+        config: {
+          systemInstruction,
+          maxOutputTokens: MAX_OUTPUT_TOKENS[kind],
+          thinkingConfig: { thinkingLevel: thinkingFor(model) },
+          httpOptions: { timeout: REQUEST_TIMEOUT_MS[kind] },
+          ...(signal ? { abortSignal: signal } : {}),
+        },
+      });
+
+      for await (const chunk of stream) {
+        if (signal?.aborted) return;
+        const text = chunk.text;
+        if (text) {
+          emitted = true;
+          yield text;
+        }
+      }
+      if (emitted) return;
+      lastError = new Error(`Empty stream from ${model}`);
+    } catch (err: any) {
+      if (signal?.aborted) return;
+      if (emitted) throw err; // Cannot fall back after tokens have already been sent
+      lastError = err;
+      const status = Number(err?.status);
+      const timedOut =
+        err?.name === "AbortError" || /timed? ?out|aborted/i.test(String(err?.message));
+      if (!timedOut && !RETRYABLE_STATUS.has(status)) throw err;
+    }
+  }
+
+  throw lastError;
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Per-request timeout for each model attempt.

@@ -11,6 +11,7 @@ import client from "./redis/redisClient";
 import { warmKokoro } from "./lib/tts/kokoro";
 import { stopWorker } from "./lib/tts/kokoroWorker";
 import { startGuestCleanup } from "./lib/guestCleanup";
+import { startCronJobs, stopCronJobs } from "./lib/cron";
 import { assertTokenKey } from "./token/jwtToken";
 import { paymentWebhook } from "./controller/payment/paymentController";
 
@@ -47,7 +48,16 @@ const startServer = async () => {
     app.post("/api/payment/webhook", express.raw({ type: "application/json", limit: "1mb" }), paymentWebhook);
 
     app.use(cookieParser());
-    app.use(compression());
+    app.use(
+      compression({
+        filter: (req, res) => {
+          if (req.query.stream === "1") return false;
+          const ct = res.getHeader("Content-Type");
+          if (typeof ct === "string" && ct.includes("text/event-stream")) return false;
+          return compression.filter(req, res);
+        },
+      })
+    );
     app.use(express.json({ limit: "100kb" }));
     app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
@@ -105,6 +115,7 @@ const startServer = async () => {
     });
 
     const cleanupTimer = startGuestCleanup();
+    startCronJobs();
 
     // Clean shutdown (nodemon restarts send SIGTERM): stop the TTS worker before exiting,
     // otherwise the ONNX runtime can abort and leave the port half-closed.
@@ -113,6 +124,7 @@ const startServer = async () => {
       if (shuttingDown) return;
       shuttingDown = true;
       clearInterval(cleanupTimer);
+      stopCronJobs();
       server.close();
       await stopWorker();
       await client.quit().catch(() => undefined);

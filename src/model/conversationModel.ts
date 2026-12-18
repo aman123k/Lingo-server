@@ -25,6 +25,12 @@ interface Conversation {
   chatSessionId?: string;
   travelId: mongoose.Types.ObjectId;
   importedFromGuest?: boolean;
+  betterVersion?: {
+    natural: string;
+    casual: string;
+    formal: string;
+    note: string;
+  };
 }
 
 interface conversationDocument extends Conversation, Document {}
@@ -54,6 +60,12 @@ const conversationSchema = new Schema<conversationDocument>({
   correction: { type: String, trim: true },
   chatSessionId: { type: String, trim: true, index: true },
   importedFromGuest: { type: Boolean, default: false },
+  betterVersion: {
+    natural: { type: String, trim: true },
+    casual: { type: String, trim: true },
+    formal: { type: String, trim: true },
+    note: { type: String, trim: true },
+  },
 });
 
 const conversationModel = model<conversationDocument>(

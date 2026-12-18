@@ -35,14 +35,16 @@ const getTtsAudio = async (req: Request, res: Response) => {
       });
     }
 
+    const isSlow = req.query.slow === "1" || req.query.slow === "true";
     const { voice, speed } = await resolveVoice(req.user, message);
-    const wavBuffer = await synthesize(message.content, { voice, speed });
+    const finalSpeed = isSlow ? 0.8 : speed;
+    const wavBuffer = await synthesize(message.content, { voice, speed: finalSpeed });
 
     res.setHeader("Content-Type", "audio/wav");
     res.setHeader("Content-Length", String(wavBuffer.length));
     res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
     res.setHeader("X-Voice", voice);
-    res.setHeader("X-Voice-Key", `${voice}-${speed}`);
+    res.setHeader("X-Voice-Key", `${voice}-${finalSpeed}`);
     res.setHeader("Access-Control-Expose-Headers", "X-Voice, X-Voice-Key");
     return res.status(200).send(wavBuffer);
   } catch (err) {

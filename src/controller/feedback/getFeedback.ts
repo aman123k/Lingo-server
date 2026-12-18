@@ -6,6 +6,7 @@ import { wrapForTranslation } from "../../lib/prompts/generateTranslate";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../constants/messages";
 import { isObjectId } from "../../lib/validate";
 import { SafeUser } from "../../lib/userCache";
+import { awardXp } from "../../lib/xp";
 
 /**
  * Grammar feedback for one of the user's own messages. Results are cached on the message.
@@ -52,6 +53,11 @@ const getFeedback = async (req: Request, res: Response) => {
       await conversation.save();
     }
 
+    const isCorrect = !isCorrectionNeeded(conversation.content, conversation.correction);
+    if (isCorrect) {
+      await awardXp(user._id, "mistake_free", 3, String(conversation._id)).catch(() => null);
+    }
+
     res.status(200).json({
       status: true,
       message: SUCCESS_MESSAGES.FEEDBACK_AND_CORRECTION_SUCCESS,
@@ -59,7 +65,7 @@ const getFeedback = async (req: Request, res: Response) => {
         id: conversation._id,
         correction: conversation.correction,
         feedback: conversation.feedback ?? "",
-        isCorrect: !isCorrectionNeeded(conversation.content, conversation.correction),
+        isCorrect,
       },
     });
   } catch (err) {
