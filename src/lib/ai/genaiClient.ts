@@ -49,6 +49,12 @@ export const buildContents = (messages: AIMsg[]) => {
     }));
 };
 
+const GEMINI_MODELS = [
+  "gemini-3-flash-preview",
+  "gemini-2.5-flash",
+  "gemini-3.1-flash-lite-preview",
+] as const;
+
 // Function to Generate Content from Messages
 export const generateFromContents = async (
   contents: ReturnType<typeof buildContents>,
@@ -56,14 +62,7 @@ export const generateFromContents = async (
 ): Promise<string> => {
   // GenAI Client Setup
   const apiKey = process.env.GEMINI_API_KEY as string;
-  const thingkingConfig: ThinkingConfig = { thinkingBudget: -1 };
-
-  // Tools Configuration
-  const tools = [
-    {
-      googleSearch: {},
-    },
-  ];
+  const thinkingConfig: ThinkingConfig = { thinkingBudget: -1 };
 
   if (!apiKey) {
     throw new Error("Missing API key for Google GenAI");
@@ -76,24 +75,38 @@ export const generateFromContents = async (
     apiKey: apiKey,
   });
 
-  const coonfig = {
-    thinkingConfig: thingkingConfig,
-    tools,
-    systemInstruction: systemInstruction,
+  const config = {
+    thinkingConfig,
+    systemInstruction,
   };
 
-  const response = await genaiClient.models.generateContentStream({
-    model: "gemini-2.5-flash",
-    config: coonfig,
-    contents: contents,
-  });
+  let lastError: unknown;
+  for (const model of GEMINI_MODELS) {
+    try {
+      const response = await genaiClient.models.generateContentStream({
+        model,
+        config,
+        contents,
+      });
 
-  let fullText = "";
-  for await (const chunk of response) {
-    if (chunk.text) {
-      fullText += chunk.text;
+      let fullText = "";
+      for await (const chunk of response) {
+        if (chunk.text) {
+          fullText += chunk.text;
+        }
+      }
+
+      return fullText;
+    } catch (err: any) {
+      lastError = err;
+      const status = err?.status;
+      // Retry with next free-tier model only on transient rate-limit or availability errors
+      if (status === 429 || status === 503) {
+        continue;
+      }
+      throw err;
     }
   }
 
-  return fullText;
+  throw lastError;
 };
