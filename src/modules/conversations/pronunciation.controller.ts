@@ -3,8 +3,6 @@ import { generate } from "../../ai/genaiClient";
 import { ERROR_MESSAGES } from "../../shared/constants/messages";
 import { checkFeatureLimit, refundFeatureUse } from "../../shared/plans";
 import { isObjectId } from "../../shared/validate";
-import { synthesize } from "../tts/kokoro.service";
-import { resolveVoice } from "../tts/voices";
 import { conversationModel } from "./conversation.model";
 import { SafeUser } from "../users/userCache.service";
 
@@ -186,44 +184,5 @@ export const getPronunciationTargetText = async (req: Request, res: Response) =>
   } catch (err) {
     console.error("Get pronunciation target failed:", err);
     return res.status(500).json({ status: false, message: "Could not load target sentence" });
-  }
-};
-
-export const getPronunciationTts = async (req: Request, res: Response) => {
-  const user = req.user as SafeUser;
-  const { messageId } = req.query;
-
-  if (!isObjectId(messageId)) {
-    return res.status(400).json({ status: false, message: "Invalid messageId" });
-  }
-
-  let chargedLimit = false;
-  try {
-    const message = await conversationModel
-      .findOne({ _id: messageId, userId: user._id, role: "model" })
-      .select("content conversationMode characterId roleplayId debateId travelId topic scenario")
-      .lean();
-
-    if (!message || !message.content) {
-      return res.status(404).json({ status: false, message: "Message not found" });
-    }
-
-    const target = getPronunciationTarget(message.content);
-    const isSlow = req.query.slow === "1" || req.query.slow === "true";
-    const { voice, speed } = await resolveVoice(req.user, message);
-    const finalSpeed = isSlow ? 0.8 : speed;
-
-    const wavBuffer = await synthesize(target, { voice, speed: finalSpeed });
-
-    res.setHeader("Content-Type", "audio/wav");
-    res.setHeader("Content-Length", String(wavBuffer.length));
-    res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
-    res.setHeader("X-Voice", voice);
-    res.setHeader("X-Voice-Key", `${voice}-${finalSpeed}`);
-    res.setHeader("Access-Control-Expose-Headers", "X-Voice, X-Voice-Key");
-    return res.status(200).send(wavBuffer);
-  } catch (err) {
-    console.error("Pronunciation TTS failed:", err);
-    return res.status(503).json({ status: false, message: "TTS generation unavailable" });
   }
 };

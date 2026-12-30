@@ -1,12 +1,9 @@
 import { Request, Response } from "express";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "../../shared/constants/messages";
 import { effectivePlan } from "../../shared/plans";
-import { synthesize } from "./kokoro.service";
 import { DEFAULT_VOICE, isValidSpeed, isVoiceId, VOICES } from "./voices";
 import { invalidateUserCache } from "../users/userCache.service";
 import { userModel } from "../users/user.model";
-
-const PREVIEW_TEXT = "Hi! I'm your Lingo tutor. Let's practise together.";
 
 export const getVoices = async (req: Request, res: Response) => {
   const plan = effectivePlan(req.user);
@@ -106,33 +103,6 @@ export const updateUserVoice = async (req: Request, res: Response) => {
     return res.status(500).json({
       status: false,
       message: ERROR_MESSAGES.UPDATE_USER_ERROR,
-    });
-  }
-};
-
-export const previewVoice = async (req: Request, res: Response) => {
-  const { voice } = req.query;
-
-  if (!isVoiceId(voice)) {
-    return res.status(400).json({
-      status: false,
-      message: ERROR_MESSAGES.INVALID_VOICE,
-    });
-  }
-
-  try {
-    const wavBuffer = await synthesize(PREVIEW_TEXT, { voice, speed: 1.0 });
-
-    res.setHeader("Content-Type", "audio/wav");
-    res.setHeader("Content-Length", String(wavBuffer.length));
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    res.setHeader("X-Voice", voice);
-    return res.status(200).send(wavBuffer);
-  } catch (err) {
-    console.error("Voice preview failed:", err);
-    return res.status(503).json({
-      status: false,
-      message: "TTS generation unavailable",
     });
   }
 };

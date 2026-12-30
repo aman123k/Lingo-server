@@ -20,13 +20,13 @@ export interface VoiceOption {
   age: VoiceAge;
   energy: VoiceEnergy;
   warmth: VoiceWarmth;
-  /** Kokoro-js official overallGrade from kokoro.cjs / VOICES.md */
+  /** Kokoro's official overallGrade from its VOICES.md */
   grade: string;
 }
 
 /**
  * Full Kokoro v1.0 28-voice catalog.
- * Grades, genders, and languages match node_modules/kokoro-js/dist/kokoro.cjs.
+ * The app maps each id to the closest voice built into the learner's device.
  */
 export const VOICES: VoiceOption[] = [
   // ── US Female (af_) ──
@@ -708,7 +708,7 @@ const defaultSpeed = (): number => {
 };
 
 /**
- * Resolves the Kokoro voice and speed for a message on the server.
+ * Resolves the voice id and speed the app should use to speak a message.
  * Accepts an optional per-request `personaCache` so history endpoints don't repeat DB lookups.
  */
 export const resolveVoice = async (

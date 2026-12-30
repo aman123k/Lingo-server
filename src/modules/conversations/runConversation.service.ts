@@ -12,7 +12,6 @@ import { DAILY_LIMITS, effectivePlan, MODE_LABELS } from "../../shared/plans";
 import { cleanSessionId } from "../../shared/validate";
 import { SafeUser } from "../users/userCache.service";
 import { resolveVoice } from "../tts/voices";
-import { prewarmSpeech, splitForSpeech } from "../tts/kokoro.service";
 import { awardXp } from "../progress/xp.service";
 
 export const MAX_MESSAGE_LENGTH = 1000;
@@ -118,26 +117,10 @@ export const runConversation = async (req: Request, res: Response, options: RunO
   ];
 
   const wantsStream = req.query.stream === "1";
-  // The client says whether it will play the reply aloud; if so, audio is made while text streams.
-  const wantsSpeech = req.body?.speak === true;
 
-  // Resolved once up front (same inputs the TTS endpoint uses) so speech can start early.
+  // Looked up while the reply is generated; the client speaks the reply with this voice.
   const voicePromise = resolveVoice(user, { conversationMode: mode, ...fields });
   voicePromise.catch(() => undefined); // handled where it is awaited; avoid an unhandled rejection
-  const prewarmed = new Set<string>();
-  const prewarm = async (text: string, includeLast: boolean) => {
-    if (!wantsSpeech) return;
-    const parts = splitForSpeech(text);
-    // While streaming, the last part can still grow, so only finished parts are started.
-    const ready = includeLast ? parts : parts.slice(0, -1);
-    if (ready.length === 0) return;
-    try {
-      const { voice, speed } = await voicePromise;
-      prewarmSpeech(ready, { voice, speed }, prewarmed);
-    } catch {
-      // Speech is optional; the TTS endpoint will try again on request.
-    }
-  };
 
   const saveAndBuildPayload = async (replyText: string) => {
     const userTimestamp = new Date();
@@ -206,7 +189,6 @@ export const runConversation = async (req: Request, res: Response, options: RunO
       )) {
         if (aborted) break;
         fullReply += chunk;
-        void prewarm(fullReply, false);
         res.write(`event: token\ndata: ${JSON.stringify({ t: chunk })}\n\n`);
         (res as any).flush?.();
       }
@@ -221,7 +203,6 @@ export const runConversation = async (req: Request, res: Response, options: RunO
         return;
       }
 
-      void prewarm(fullReply.trim(), true);
       const payload = await saveAndBuildPayload(fullReply.trim());
       if (!aborted && !res.writableEnded) {
         res.write(`event: done\ndata: ${JSON.stringify({ status: true, ...payload })}\n\n`);
@@ -247,7 +228,6 @@ export const runConversation = async (req: Request, res: Response, options: RunO
     return res.status(503).json({ status: false, message: ERROR_MESSAGES.AI_BUSY });
   }
 
-  void prewarm(reply, true);
   const payload = await saveAndBuildPayload(reply);
   return res.status(200).json({
     status: true,

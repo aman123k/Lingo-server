@@ -26,7 +26,7 @@ Lingo-server/
     │   ├── support/            # Contact/support model, template, controller
     │   ├── translate/          # Message translation controller
     │   ├── travels/            # Travel models, listing, chat
-    │   ├── tts/                # Kokoro TTS service, worker, voice catalog & preferences
+    │   ├── tts/                # Voice catalog & preferences
     │   ├── users/              # User model, Redis cache, profile, survey, timezone, export
     │   └── word-of-day/        # Word of the day model & controller
     ├── routes/                 # Central Express router (index.ts)
@@ -129,9 +129,6 @@ Lingo-server/
 | `src/controller/travels/allTravels.ts`            | `src/modules/travels/listTravels.controller.ts`           |
 | `src/model/travelModel.ts`                        | `src/modules/travels/travel.model.ts`                     |
 | `src/controller/travels/travelsService.ts`        | `src/modules/travels/travelChat.controller.ts`            |
-| `src/lib/tts/kokoro.ts`                           | `src/modules/tts/kokoro.service.ts`                       |
-| `src/lib/tts/kokoroWorker.ts`                     | `src/modules/tts/kokoroWorker.ts`                         |
-| `src/controller/tts/ttsController.ts`             | `src/modules/tts/tts.controller.ts`                       |
 | `src/controller/tts/voiceController.ts`           | `src/modules/tts/voice.controller.ts`                     |
 | `src/lib/tts/voices.ts`                           | `src/modules/tts/voices.ts`                               |
 | `src/controller/user/deleteUser.ts`               | `src/modules/users/deleteUser.controller.ts`              |

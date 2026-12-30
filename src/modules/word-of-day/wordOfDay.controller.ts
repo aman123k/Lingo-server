@@ -3,8 +3,6 @@ import { Type } from "@google/genai";
 import { ERROR_MESSAGES } from "../../shared/constants/messages";
 import { generate, generateJson } from "../../ai/genaiClient";
 import { formatDateInTimezone } from "../../shared/plans";
-import { synthesize } from "../tts/kokoro.service";
-import { DEFAULT_VOICE } from "../tts/voices";
 import { SafeUser } from "../users/userCache.service";
 import { wordOfDayModel, WordOfDay } from "./wordOfDay.model";
 import client from "../../config/redis";
@@ -134,44 +132,6 @@ export const getWordOfDay = async (req: Request, res: Response) => {
     return res.status(503).json({
       status: false,
       message: ERROR_MESSAGES.AI_BUSY,
-    });
-  }
-};
-
-export const getWordOfDayTts = async (req: Request, res: Response) => {
-  const dateParam = typeof req.query.date === "string" ? req.query.date.trim() : "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
-    return res.status(400).json({
-      status: false,
-      message: "Invalid date (expected YYYY-MM-DD)",
-    });
-  }
-
-  try {
-    const doc = await wordOfDayModel.findOne({ date: dateParam }).lean();
-    if (!doc) {
-      return res.status(404).json({
-        status: false,
-        message: "Word of the day not found",
-      });
-    }
-
-    const spokenText = `${doc.word}. ${doc.example}`;
-    const wavBuffer = await synthesize(spokenText, {
-      voice: DEFAULT_VOICE,
-      speed: 0.95,
-    });
-
-    res.setHeader("Content-Type", "audio/wav");
-    res.setHeader("Content-Length", String(wavBuffer.length));
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    res.setHeader("X-Voice", DEFAULT_VOICE);
-    return res.status(200).send(wavBuffer);
-  } catch (err) {
-    console.error("Word of the day TTS failed:", err);
-    return res.status(503).json({
-      status: false,
-      message: "TTS generation unavailable",
     });
   }
 };

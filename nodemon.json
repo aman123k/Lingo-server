@@ -1,7 +1,7 @@
 {
   "watch": ["src"],
   "ext": "ts",
-  "ignore": ["tts-cache/**", "build/**", "**/*.test.ts"],
+  "ignore": ["build/**", "**/*.test.ts"],
   "delay": 1000,
   "signal": "SIGTERM"
 }

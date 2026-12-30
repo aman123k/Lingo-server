@@ -4,7 +4,7 @@ This is the back end of [Lingo](https://github.com/aman123k/Lingo), an app where
 
 - runs the AI conversations with Google Gemini and streams replies as they are written
 - checks grammar, translates, rephrases and suggests hints
-- turns replies into natural speech with the Kokoro voice model, on the server itself
+- chooses the voice and speed for each reply, which the app reads aloud on the learner's device
 - handles sign-in, guest accounts, plans and daily limits, and Razorpay payments
 - tracks XP, streaks and progress
 
@@ -47,8 +47,7 @@ Built with Express 4, TypeScript, MongoDB (Mongoose) and Redis.
  Lingo app ──HTTPS──▶  Express routes ── auth (JWT cookie) ── rate limits ── plan limits      │
  (Next.js PWA)      │        │                                                               │
                     │        ├── conversations ──▶ Gemini (streamed)     ──▶ MongoDB          │
-                    │        │        └─ starts speech for finished sentences                 │
-                    │        ├── tts ───────────▶ Kokoro worker thread  ──▶ WAV cache on disk │
+                    │        ├── tts ───────────▶ voice catalog and voice settings            │
                     │        ├── payments ──────▶ Razorpay                                    │
                     │        └── auth, users ───▶ Redis (user cache, OTPs, usage counters)    │
                     │  node-cron: Word of the Day · hourly guest cleanup                      │
@@ -62,7 +61,7 @@ Built with Express 4, TypeScript, MongoDB (Mongoose) and Redis.
 | Database           | MongoDB with Mongoose 7                                         |
 | Cache and counters | Redis 5 client (users cached for 10 minutes, OTPs, daily usage) |
 | AI                 | Google Gemini through `@google/genai`, with fallback models     |
-| Voice              | `kokoro-js` (ONNX) in a worker thread                           |
+| Voice              | Voice ids chosen here; speech is made on the learner's device   |
 | Payments           | Razorpay orders, signature check and webhook                    |
 | Email              | Resend (password reset codes, support messages)                 |
 | Jobs               | node-cron                                                       |
@@ -77,7 +76,6 @@ Built with Express 4, TypeScript, MongoDB (Mongoose) and Redis.
 - **MongoDB** 6 or newer, local or Atlas
 - **Redis** 6 or newer, local or hosted
 - A **Gemini API key** from Google AI Studio
-- About **1 GB of free RAM** for the voice model
 
 On macOS with Homebrew:
 
@@ -116,41 +114,35 @@ Check it is running:
 curl http://localhost:8080/status
 ```
 
-The first time a voice is needed, the server downloads the Kokoro model (about 326 MB) to the Hugging Face cache. This takes about a minute once.
-
 ---
 
 ## Environment variables
 
-| Variable                                 |      Required      | Default                                                        | Description                                                                                               |
-| ---------------------------------------- | :----------------: | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `PORT`                                   |                    | `8080`                                                         | Port to listen on                                                                                         |
-| `REQUEST_URL`                            |        Yes         |                                                                | The app's URL, e.g. `http://localhost:3000`. Used for CORS                                                |
-| `NODE_ENV`                               |                    |                                                                | `production` turns on secure cookies, cron jobs and voice warm-up                                         |
-| `TOKEN_KEY`                              |        Yes         |                                                                | Secret for signing login tokens. **At least 32 characters**, or the server will not start                 |
-| `DATABASE_URL`                           |        Yes         |                                                                | MongoDB connection string                                                                                 |
-| `GEMINI_API_KEY`                         |        Yes         |                                                                | Google Gemini API key                                                                                     |
-| `GEMINI_CHAT_MODELS`                     |                    | `gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash`      | Models tried in order for conversations                                                                   |
-| `GEMINI_UTILITY_MODELS`                  |                    | `gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.1-flash-lite` | Models for feedback, translation, hints and similar                                                       |
-| `REDIS_URL`                              |       One of       |                                                                | Full Redis URL, e.g. `redis://localhost:6379`                                                             |
-| `REDIS_HOST`, `REDIS_PORT`               |     these two      | `14951` (port)                                                 | Use instead of `REDIS_URL`                                                                                |
-| `REDIS_USERNAME`, `REDIS_PASSWORD`       |                    |                                                                | Redis credentials                                                                                         |
-| `REDIS_TLS`                              |                    | `false`                                                        | `true` to connect over TLS                                                                                |
-| `GOOGLE_CLIENT_ID`                       | For Google sign-in |                                                                | Google OAuth client ID                                                                                    |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_KEY`  | For GitHub sign-in |                                                                | GitHub OAuth app ID and secret                                                                            |
-| `RESEND_API_KEY`                         |     For email      |                                                                | Resend API key                                                                                            |
-| `SENDER_EMAIL`                           |     For email      |                                                                | "From" address for emails                                                                                 |
-| `SUPPORT_EMAIL`                          |    For support     |                                                                | Where support messages are sent                                                                           |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` |    For payments    |                                                                | Razorpay API keys                                                                                         |
-| `RAZORPAY_WEBHOOK_SECRET`                |    For payments    |                                                                | Secret for checking webhook signatures                                                                    |
-| `CRON_ENABLED`                           |                    | on in production                                               | Turn scheduled jobs on or off                                                                             |
-| `GUEST_DAILY_CHAT_LIMIT`                 |                    | `5`                                                            | Chat messages a guest gets per day                                                                        |
-| `GUEST_HOURLY_CAP`                       |                    | `500`                                                          | Most guest accounts that can be created per hour                                                          |
-| `TTS_DTYPE`                              |                    | `fp32`                                                         | Voice model version: `fp32` (fastest on a normal CPU, ~330 MB) or `q8` (smaller, ~90 MB, about 2× slower) |
-| `TTS_WARMUP`                             |                    | on in production                                               | Load the voice model at start-up so the first reply isn't slow                                            |
-| `TTS_VOICE`                              |                    | `af_heart`                                                     | Default tutor voice                                                                                       |
-| `TTS_SPEED`                              |                    | `1.0`                                                          | Default speaking speed                                                                                    |
-| `TTS_CACHE_DIR`                          |                    | `./tts-cache`                                                  | Folder for generated audio files                                                                          |
+| Variable                                 |      Required      | Default                                                        | Description                                                                               |
+| ---------------------------------------- | :----------------: | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `PORT`                                   |                    | `8080`                                                         | Port to listen on                                                                         |
+| `REQUEST_URL`                            |        Yes         |                                                                | The app's URL, e.g. `http://localhost:3000`. Used for CORS                                |
+| `NODE_ENV`                               |                    |                                                                | `production` turns on secure cookies, cron jobs                                           |
+| `TOKEN_KEY`                              |        Yes         |                                                                | Secret for signing login tokens. **At least 32 characters**, or the server will not start |
+| `DATABASE_URL`                           |        Yes         |                                                                | MongoDB connection string                                                                 |
+| `GEMINI_API_KEY`                         |        Yes         |                                                                | Google Gemini API key                                                                     |
+| `GEMINI_CHAT_MODELS`                     |                    | `gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash`      | Models tried in order for conversations                                                   |
+| `GEMINI_UTILITY_MODELS`                  |                    | `gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.1-flash-lite` | Models for feedback, translation, hints and similar                                       |
+| `REDIS_URL`                              |       One of       |                                                                | Full Redis URL, e.g. `redis://localhost:6379`                                             |
+| `REDIS_HOST`, `REDIS_PORT`               |     these two      | `14951` (port)                                                 | Use instead of `REDIS_URL`                                                                |
+| `REDIS_USERNAME`, `REDIS_PASSWORD`       |                    |                                                                | Redis credentials                                                                         |
+| `REDIS_TLS`                              |                    | `false`                                                        | `true` to connect over TLS                                                                |
+| `GOOGLE_CLIENT_ID`                       | For Google sign-in |                                                                | Google OAuth client ID                                                                    |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_KEY`  | For GitHub sign-in |                                                                | GitHub OAuth app ID and secret                                                            |
+| `RESEND_API_KEY`                         |     For email      |                                                                | Resend API key                                                                            |
+| `SENDER_EMAIL`                           |     For email      |                                                                | "From" address for emails                                                                 |
+| `SUPPORT_EMAIL`                          |    For support     |                                                                | Where support messages are sent                                                           |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` |    For payments    |                                                                | Razorpay API keys                                                                         |
+| `RAZORPAY_WEBHOOK_SECRET`                |    For payments    |                                                                | Secret for checking webhook signatures                                                    |
+| `CRON_ENABLED`                           |                    | on in production                                               | Turn scheduled jobs on or off                                                             |
+| `GUEST_DAILY_CHAT_LIMIT`                 |                    | `5`                                                            | Chat messages a guest gets per day                                                        |
+| `GUEST_HOURLY_CAP`                       |                    | `500`                                                          | Most guest accounts that can be created per hour                                          |
+| `TTS_SPEED`                              |                    | `1.0`                                                          | Default speaking speed                                                                    |
 
 Never commit `.env`. Only `.env.example` belongs in git.
 
@@ -164,9 +156,8 @@ Never commit `.env`. Only `.env.example` belongs in git.
 | `npm run build`           | Compile TypeScript to `build/`                                                        |
 | `npm start`               | Run the compiled server                                                               |
 | `npm run db:sync`         | Upsert all 4 seed collections, drop legacy `name_1` index, and sync character indexes |
-| `npm run assign-voices`   | Give every character, roleplay, debate and travel scenario a Kokoro voice             |
+| `npm run assign-voices`   | Give every character, roleplay, debate and travel scenario a voice                    |
 | `npm run audit-voices`    | Report items whose voice doesn't match the character's gender                         |
-| `npm run tts-cache:clear` | Delete all cached audio files                                                         |
 | `npm run formatter`       | Format code with Prettier                                                             |
 | `npm run formatter:check` | Check formatting                                                                      |
 
@@ -233,13 +224,9 @@ Every chat route takes `{ "message": "…", "chatSessionId": "…", "speak": tru
 
 ### Voice
 
-| Method | Path                       | Description                                                                               |
-| ------ | -------------------------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/tts?messageId=&part=` 🔒 | WAV audio for one part of a reply. The `X-Tts-Parts` header says how many parts there are |
-| GET    | `/tts/rephrase` 🔒         | Audio for a rephrased sentence                                                            |
-| GET    | `/tts/word` 🔒             | Audio for the Word of the Day                                                             |
-| GET    | `/voices` 🔒               | Voices the user can choose from                                                           |
-| GET    | `/voices/preview` 🔒       | Short sample of a voice                                                                   |
+| Method | Path         | Description                     |
+| ------ | ------------ | ------------------------------- |
+| GET    | `/voices` 🔒 | Voices the user can choose from |
 
 ### Catalog
 
@@ -296,15 +283,9 @@ Messages can be up to 1,000 characters.
 
 ## Voice (text-to-speech)
 
-The voice is made on the server with [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), so it sounds natural on every device and the app doesn't need to download a model.
+The server makes no audio. Each AI reply is sent with a `voice` id and a `voiceKey` (`<voice>-<speed>`), and the app reads the text aloud with the closest voice built into the learner's device. This keeps the server small enough for a 512 MB instance.
 
-**How it stays fast**
-
-1. **Split into parts.** `splitForSpeech` cuts a reply into parts at sentence ends. The first part is short (40–100 characters) so playback starts quickly; the second is up to 120 characters and the rest up to 260, so each part is ready before the previous one finishes.
-2. **Start while streaming.** When the app sends `speak: true`, the server starts making audio for each finished sentence while Gemini is still writing the rest.
-3. **Priority queue.** Audio someone is waiting for goes ahead of audio made in advance.
-4. **Disk cache.** Each part is saved as a WAV file named by a hash of voice, speed and text, so replays and repeated phrases cost nothing.
-5. **Model version.** `fp32` is the default. On an Apple M1 it made speech 4.1× faster than real time, against 1.9× for `q8`.
+The ids come from the Kokoro voice catalog in `src/modules/tts/voices.ts`. The first letter is the accent (`a` US, `b` UK) and the second is the gender (`f`, `m`).
 
 **Voices.** Every character, roleplay, debate and travel scenario has its own voice, matched to the character's gender (`npm run assign-voices`). Paid users can pick Jennifer's voice and speed.
 
@@ -354,7 +335,6 @@ Per IP address, on top of the plan limits:
 | verifyOtp | verify-otp                                           | 10 per 15 minutes |
 | chat      | all conversation routes                              | 15 per minute     |
 | assist    | feedback, translate, rephrase, hints, voice settings | 30 per minute     |
-| tts       | audio routes                                         | 90 per minute     |
 | support   | support messages                                     | 5 per hour        |
 | export    | data export                                          | 3 per hour        |
 
@@ -397,7 +377,7 @@ Lingo-server/
     │   ├── support/        # Support messages
     │   ├── translate/      # Translation
     │   ├── travels/        # Model, list, chat
-    │   ├── tts/            # Kokoro service and worker, voices, voice settings
+    │   ├── tts/            # Voice catalog, voice settings
     │   ├── users/          # User model, Redis cache, profile, export
     │   └── word-of-day/    # Word of the Day
     ├── routes/index.ts     # Every route in one place
@@ -412,13 +392,10 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for naming rules and where new code g
 ## Deployment
 
 1. `npm ci && npm run build`, then `npm start` (or `node build/index.js`).
-2. Set `NODE_ENV=production`. This makes cookies `Secure` and `SameSite=None`, turns on cron jobs, and loads the voice model at start-up.
+2. Set `NODE_ENV=production`. This makes cookies `Secure` and `SameSite=None` and turns on cron jobs.
 3. Set `REQUEST_URL` to the app's HTTPS URL exactly, with no trailing slash.
-4. **Memory:** plan for about 1 GB of RAM. The `fp32` voice model alone uses about 330 MB. On a small instance set `TTS_DTYPE=q8` (about 90 MB, slower).
-5. **Model download:** the voice model is downloaded on first use (about 326 MB for `fp32`). If your host starts from a clean disk on every deploy, this happens on every deploy. Keep the Hugging Face cache on a persistent disk if you can.
-6. **Audio cache:** keep `TTS_CACHE_DIR` on a persistent disk too, and clear it now and then with `npm run tts-cache:clear`.
-7. Point the Razorpay webhook at `https://<your-server>/api/payment/webhook` and set `RAZORPAY_WEBHOOK_SECRET`.
-8. Run one server process. Guest cleanup and cron jobs would run once per process if you ran several.
+4. Point the Razorpay webhook at `https://<your-server>/api/payment/webhook` and set `RAZORPAY_WEBHOOK_SECRET`.
+5. Run one server process. Guest cleanup and cron jobs would run once per process if you ran several.
 
 ---
 
@@ -429,8 +406,6 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for naming rules and where new code g
 | `MongooseServerSelectionError … 127.0.0.1:27017`  | MongoDB isn't running. Start it (`brew services start mongodb-community`), then type `rs` in the nodemon terminal                    |
 | Server exits saying `TOKEN_KEY must be set`       | Set `TOKEN_KEY` to a random string of 32+ characters                                                                                 |
 | The app can't log in (CORS error)                 | `REQUEST_URL` must match the app's URL exactly                                                                                       |
-| First voice reply takes several seconds           | The model is loading. Set `TTS_WARMUP=true` in development, or use `NODE_ENV=production`                                             |
-| Voice is slow on every reply                      | Check `TTS_DTYPE` is `fp32` and the server isn't short of CPU                                                                        |
 | A paid user still sees locked modes               | Check `subscriptionExpiresAt`. If you changed the plan in the database by hand, delete the Redis key `user:<id>`, or wait 10 minutes |
 | New characters, debates or roleplays don't appear | `db:sync` only imports travel scenarios today; add other items to the database directly                                              |
 

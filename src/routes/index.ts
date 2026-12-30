@@ -18,23 +18,20 @@ import {
   guestLimiter,
   otpLimiter,
   supportLimiter,
-  ttsLimiter,
   verifyOtpLimiter,
 } from "../middleware/rateLimit.middleware";
 import blockGuests from "../middleware/blockGuests.middleware";
 import { createGuest, upgradeGuest } from "../modules/auth/guest.controller";
-import getTtsAudio from "../modules/tts/tts.controller";
-import { getVoices, previewVoice, updateUserVoice } from "../modules/tts/voice.controller";
+import { getVoices, updateUserVoice } from "../modules/tts/voice.controller";
 import { updateTimezone } from "../modules/users/updateTimezone.controller";
 import { getProgressXp } from "../modules/progress/xp.controller";
 import { getLeague } from "../modules/league/league.controller";
-import { rephraseMessage, rephraseTts } from "../modules/conversations/rephrase.controller";
+import { rephraseMessage } from "../modules/conversations/rephrase.controller";
 import { getHints } from "../modules/conversations/hints.controller";
 import { getSessionSummary } from "../modules/conversations/sessionSummary.controller";
 import {
   checkPronunciation,
   getPronunciationTargetText,
-  getPronunciationTts,
 } from "../modules/conversations/pronunciation.controller";
 import {
   getInterviewScorecard,
@@ -49,7 +46,7 @@ import {
   reviewWord,
   saveWord,
 } from "../modules/words/words.controller";
-import { getWordOfDay, getWordOfDayTts } from "../modules/word-of-day/wordOfDay.controller";
+import { getWordOfDay } from "../modules/word-of-day/wordOfDay.controller";
 import verifyTokenMiddleware from "../middleware/auth.middleware";
 import sendOtp from "../modules/auth/password-reset/sendOtp.controller";
 import verifyOtp from "../modules/auth/password-reset/verifyOtp.controller";
@@ -118,10 +115,7 @@ router.get("/api/interview/scorecard", auth, getInterviewScorecard);
 router.post("/api/translate", auth, assistLimiter, translateLanguage);
 router.post("/api/get-feedback", auth, assistLimiter, getFeedback);
 
-// ── Server-side Kokoro TTS ──
-router.get("/api/tts", auth, ttsLimiter, getTtsAudio);
 router.get("/api/voices", auth, getVoices);
-router.get("/api/voices/preview", auth, ttsLimiter, previewVoice);
 router.patch("/api/user/voice", auth, blockGuests, assistLimiter, updateUserVoice);
 router.patch("/api/user/timezone", auth, updateTimezone);
 
@@ -129,13 +123,11 @@ router.patch("/api/user/timezone", auth, updateTimezone);
 router.get("/api/progress/xp", auth, getProgressXp);
 router.get("/api/league", auth, getLeague);
 router.post("/api/rephrase", auth, assistLimiter, rephraseMessage);
-router.get("/api/tts/rephrase", auth, ttsLimiter, rephraseTts);
 router.post("/api/hints", auth, assistLimiter, getHints);
 router.post("/api/session-summary", auth, assistLimiter, getSessionSummary);
 router.post("/api/debate/scorecard", auth, assistLimiter, getDebateScorecard);
 router.post("/api/pronunciation", auth, assistLimiter, checkPronunciation);
 router.get("/api/pronunciation/target", auth, getPronunciationTargetText);
-router.get("/api/tts/pronunciation", auth, ttsLimiter, getPronunciationTts);
 router.post("/api/vocab/lookup", auth, assistLimiter, lookupVocab);
 router.get("/api/words", auth, listWords);
 router.post("/api/words", auth, assistLimiter, saveWord);
@@ -143,7 +135,6 @@ router.delete("/api/words/:id", auth, deleteWord);
 router.get("/api/words/review", auth, getReviewWords);
 router.post("/api/words/:id/review", auth, assistLimiter, reviewWord);
 router.get("/api/word-of-day", auth, getWordOfDay);
-router.get("/api/tts/word", auth, ttsLimiter, getWordOfDayTts);
 
 // ── Content + history ──
 router.get("/api/chatHistory", auth, chatHistory);

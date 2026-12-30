@@ -8,8 +8,6 @@ import compression from "compression";
 import connectDb from "./config/db";
 import web from "./routes/index";
 import client from "./config/redis";
-import { warmKokoro } from "./modules/tts/kokoro.service";
-import { stopWorker } from "./modules/tts/kokoroWorker";
 import { startGuestCleanup } from "./shared/guestCleanup";
 import { startCronJobs, stopCronJobs } from "./shared/cron";
 import { assertTokenKey } from "./modules/auth/jwt";
@@ -119,14 +117,12 @@ const startServer = async () => {
     const port: number = parseInt(process.env.PORT || "4000", 10);
     const server = app.listen(port, () => {
       console.log(`server is running on  http://localhost:${port}`);
-      warmKokoro();
     });
 
     const cleanupTimer = startGuestCleanup();
     startCronJobs();
 
-    // Clean shutdown (nodemon restarts send SIGTERM): stop the TTS worker before exiting,
-    // otherwise the ONNX runtime can abort and leave the port half-closed.
+    // Clean shutdown (nodemon restarts send SIGTERM).
     let shuttingDown = false;
     const shutdown = async () => {
       if (shuttingDown) return;
@@ -134,7 +130,6 @@ const startServer = async () => {
       clearInterval(cleanupTimer);
       stopCronJobs();
       server.close();
-      await stopWorker();
       await client.quit().catch(() => undefined);
       process.exit(0);
     };
