@@ -9,14 +9,13 @@ import { Worker } from "worker_threads";
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 
 /**
- * Model precision. "fp32" is about 2x faster than "q8" on CPUs (measured on an Apple M1:
- * 4.1x vs 1.9x real time) but needs about 330 MB of RAM and disk instead of about 90 MB.
- * Set TTS_DTYPE=q8 on servers with little memory.
+ * Model precision. "q8" uses about 90 MB of RAM and disk so it fits on small servers.
+ * Set TTS_DTYPE=fp32 for ~2x faster CPU synthesis on machines with plenty of RAM (~330 MB).
  */
 const ALLOWED_DTYPES = new Set(["fp32", "fp16", "q8", "q4", "q4f16"]);
 const MODEL_DTYPE = ALLOWED_DTYPES.has(process.env.TTS_DTYPE?.trim() ?? "")
   ? process.env.TTS_DTYPE!.trim()
-  : "fp32";
+  : "q8";
 
 // Plain CommonJS so it runs the same under ts-node (dev) and compiled JS (prod).
 const WORKER_SOURCE = `
