@@ -627,7 +627,14 @@ export interface VoiceMessage {
   scenario?: string | null;
 }
 
-const PERSONA_MODES = new Set<string>(["character", "roleplay", "debate", "interview"]);
+const PERSONA_MODES = new Set<string>([
+  "character",
+  "roleplay",
+  "debate",
+  "interview",
+  "negotiation",
+  "presentation",
+]);
 
 export interface PersonaLookupResult {
   voice: VoiceId | null;

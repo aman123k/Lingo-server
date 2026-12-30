@@ -478,64 +478,64 @@ function getRoleplayWelcomeMessage(scenario: string) {
 function getTravelWelcomeMessage(scenario: string) {
   const intros: Record<string, string[]> = {
     "Caught on a Deserted Island": [
-      "🌴 Jennifer: We are stranded on a deserted tropical island! 😱 Fresh water is scarce, and we need shelter. What should we do first?",
-      "Jennifer: We are lost on this island! The sun is high. Let's think: how can we signal for help?",
+      "🌴 We are stranded on a deserted tropical island! 😱 Fresh water is scarce, and we need shelter. What should we do first?",
+      "We are lost on this island! The sun is high. Let's think: how can we signal for help?",
     ],
     "Stuck in the Middle of the Sea": [
-      "🌊 Jennifer: We are lost in this small rowboat. Hopes are low, but we must stay strong. Should we try rowing towards the horizon or wait?",
-      "Jennifer: There's nothing but blue ocean around us. Let's check our supplies and make a survival plan.",
+      "🌊 We are lost in this small rowboat. Hopes are low, but we must stay strong. Should we try rowing towards the horizon or wait?",
+      "There's nothing but blue ocean around us. Let's check our supplies and make a survival plan.",
     ],
     "Stuck in the Safari Jungle": [
-      "🦁 Jennifer: The jeep is deep in the mud and the safari jungle is getting dark. We need a strategy to get out safely before wild animals arrive!",
-      "Jennifer: Our jeep is stuck! Let's work together to push it out or find help.",
+      "🦁 The jeep is deep in the mud and the safari jungle is getting dark. We need a strategy to get out safely before wild animals arrive!",
+      "Our jeep is stuck! Let's work together to push it out or find help.",
     ],
     "Lost in a Foreign City": [
-      "🗺️ Jennifer: Hello! You look a bit lost with that map and backpack. Can I help you find your hotel or recommend a good local cafe?",
-      "Jennifer: Welcome to our city! Are you trying to find the historic square? I can point you in the right direction.",
+      "🗺️ Hello! You look a bit lost with that map and backpack. Can I help you find your hotel or recommend a good local cafe?",
+      "Welcome to our city! Are you trying to find the historic square? I can point you in the right direction.",
     ],
     "Lost Passport in Paris": [
-      "🛂 Jennifer: Stay calm—we'll sort this out together. When did you last see your passport, and should we head to the police station or embassy first?",
-      "Jennifer: Losing a passport in Paris is stressful, but I'm right here with you. Let's list what we need to report first.",
+      "🛂 Stay calm—we'll sort this out together. When did you last see your passport, and should we head to the police station or embassy first?",
+      "Losing a passport in Paris is stressful, but I'm right here with you. Let's list what we need to report first.",
     ],
     "Missing a Flight in London": [
-      "✈️ Jennifer: Oh no, our connection just departed! Let's speak to the Heathrow desk about rebooking and meal or hotel vouchers.",
-      "Jennifer: Don't panic—missed flights happen at Heathrow every day. What should we ask the airline agent first?",
+      "✈️ Oh no, our connection just departed! Let's speak to the Heathrow desk about rebooking and meal or hotel vouchers.",
+      "Don't panic—missed flights happen at Heathrow every day. What should we ask the airline agent first?",
     ],
     "Food Poisoning in Bangkok": [
-      "🏨 Jennifer: You look really pale—let me get you some water. Should I call the hotel doctor or help you describe your symptoms?",
-      "Jennifer: Take it easy in the room. Tell me what hurts so I can explain it clearly to the clinic downstairs.",
+      "🏨 You look really pale—let me get you some water. Should I call the hotel doctor or help you describe your symptoms?",
+      "Take it easy in the room. Tell me what hurts so I can explain it clearly to the clinic downstairs.",
     ],
     "Stolen Wallet in Rome": [
-      "🚔 Jennifer: That pickpocket near the Colosseum was so fast! Let's cancel your bank cards right away and file a report with the officer.",
-      "Jennifer: I'm so sorry your wallet was taken. Which card should we block first before we talk to the police?",
+      "🚔 That pickpocket near the Colosseum was so fast! Let's cancel your bank cards right away and file a report with the officer.",
+      "I'm so sorry your wallet was taken. Which card should we block first before we talk to the police?",
     ],
     "Car Breakdown in Death Valley": [
-      "🌵 Jennifer: The engine just died and there's zero signal out here. Let's check how much water we have and decide whether to stay by the car.",
-      "Jennifer: It's scorching hot in Death Valley! Let's inspect our supplies and plan our next move carefully.",
+      "🌵 The engine just died and there's zero signal out here. Let's check how much water we have and decide whether to stay by the car.",
+      "It's scorching hot in Death Valley! Let's inspect our supplies and plan our next move carefully.",
     ],
     "Blizzard Lock-in in Swiss Alps": [
-      "❄️ Jennifer: The snowstorm knocked out the power! Let's check our firewood and food rations so we stay warm through the night.",
-      "Jennifer: That blizzard is fierce outside. I'm glad we're inside the cabin—how should we ration the wood and soup?",
+      "❄️ The snowstorm knocked out the power! Let's check our firewood and food rations so we stay warm through the night.",
+      "That blizzard is fierce outside. I'm glad we're inside the cabin—how should we ration the wood and soup?",
     ],
     "Lost Luggage in Dubai": [
-      "🧳 Jennifer: The carousel just stopped and your suitcase isn't here! Let's go to the baggage claim desk and describe what it looks like.",
-      "Jennifer: Don't worry, airlines trace bags in Dubai quickly. Tell me the color and contents of your bag so we can file the report.",
+      "🧳 The carousel just stopped and your suitcase isn't here! Let's go to the baggage claim desk and describe what it looks like.",
+      "Don't worry, airlines trace bags in Dubai quickly. Tell me the color and contents of your bag so we can file the report.",
     ],
     "Hospital Visit in Tokyo": [
-      "🏥 Jennifer: Your fever is quite high—good thing we made it to this Tokyo clinic. Let's explain your symptoms and check your travel insurance.",
-      "Jennifer: I'm right beside you at the reception desk. Let's make sure we understand the doctor's instructions clearly.",
+      "🏥 Your fever is quite high—good thing we made it to this Tokyo clinic. Let's explain your symptoms and check your travel insurance.",
+      "I'm right beside you at the reception desk. Let's make sure we understand the doctor's instructions clearly.",
     ],
     "Monsoon Flood in Mumbai": [
-      "🌧️ Jennifer: The water is rising fast and local trains have stopped! Should we shelter in that café ahead and call your hotel?",
-      "Jennifer: That Mumbai monsoon is intense! Let's find higher ground first and check transit updates.",
+      "🌧️ The water is rising fast and local trains have stopped! Should we shelter in that café ahead and call your hotel?",
+      "That Mumbai monsoon is intense! Let's find higher ground first and check transit updates.",
     ],
     "Overbooked Hotel in Singapore": [
-      "🏨 Jennifer: They gave our room away at midnight?! Stay calm—let's ask the manager for a comparable nearby hotel or a full refund.",
-      "Jennifer: Being overbooked in Singapore this late is frustrating. Let's negotiate a free transfer and a confirmed room.",
+      "🏨 They gave our room away at midnight?! Stay calm—let's ask the manager for a comparable nearby hotel or a full refund.",
+      "Being overbooked in Singapore this late is frustrating. Let's negotiate a free transfer and a confirmed room.",
     ],
     "Missed Last Train in Berlin": [
-      "🚆 Jennifer: The last S-Bahn just pulled out and the platform is empty. Let's check the night bus schedule or book a safe cab.",
-      "Jennifer: Looks like we missed the last train in Berlin! Let's figure out the safest route back to our stay.",
+      "🚆 The last S-Bahn just pulled out and the platform is empty. Let's check the night bus schedule or book a safe cab.",
+      "Looks like we missed the last train in Berlin! Let's figure out the safest route back to our stay.",
     ],
   };
 
@@ -545,7 +545,7 @@ function getTravelWelcomeMessage(scenario: string) {
   }
 
   return (
-    "🗺️ Jennifer: You are entering a travel survival scenario.\n" +
+    "🗺️ You are entering a travel survival scenario.\n" +
     "Let's discuss the situation and find a way forward together!\n\n" +
     "Whenever you are ready, speak up."
   );
