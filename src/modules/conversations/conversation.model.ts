@@ -10,7 +10,9 @@ export type ConversationMode =
   | "vocab"
   | "story"
   | "travel"
-  | "interview";
+  | "interview"
+  | "negotiation"
+  | "presentation";
 
 // Define conversation fields here as needed
 interface Conversation {
@@ -60,6 +62,8 @@ const conversationSchema = new Schema<conversationDocument>({
       "story",
       "travel",
       "interview",
+      "negotiation",
+      "presentation",
     ],
     default: "chat",
   },

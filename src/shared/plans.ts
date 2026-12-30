@@ -151,6 +151,8 @@ export const DAILY_LIMITS: Record<ConversationMode, Record<Plan, number>> = {
   story: { guest: 0, free: 0, gold: 20, platinum: Infinity },
   travel: { guest: 0, free: 0, gold: 20, platinum: Infinity },
   interview: { guest: 0, free: Infinity, gold: Infinity, platinum: Infinity },
+  negotiation: { guest: 0, free: 0, gold: 20, platinum: Infinity },
+  presentation: { guest: 0, free: 0, gold: 20, platinum: Infinity },
 };
 
 export const MODE_LABELS: Record<ConversationMode, string> = {
@@ -163,6 +165,8 @@ export const MODE_LABELS: Record<ConversationMode, string> = {
   story: "Story Builder",
   travel: "Travel Survival",
   interview: "Mock Job Interview",
+  negotiation: "Salary Negotiation",
+  presentation: "Client Presentation",
 };
 
 interface PlanHolder {

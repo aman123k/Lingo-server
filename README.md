@@ -207,7 +207,7 @@ Every chat route takes `{ "message": "…", "chatSessionId": "…", "speak": tru
 | POST   | `/debateService?debateId=` 🔒       | Debate a topic                                                                     |
 | POST   | `/roleplayService?roleplayId=` 🔒   | Roleplay a situation                                                               |
 | POST   | `/travelsService?travelId=` 🔒      | Travel scenario                                                                    |
-| POST   | `/learningModeService?mode=` 🔒     | `business`, `vocab` or `story`                                                     |
+| POST   | `/learningModeService?mode=` 🔒     | `business`, `negotiation`, `presentation`, `vocab` or `story`                      |
 | GET    | `/chatHistory` 🔒                   | Messages, 30 at a time, newest last. Takes `before`, `sessionId` and the mode's id |
 | GET    | `/chatSessions` 🔒                  | Past sessions for a mode                                                           |
 | DELETE | `/clearChat` 🔒                     | Delete a chat                                                                      |
@@ -304,11 +304,11 @@ Defined in `src/shared/plans.ts`. An expired plan counts as Free.
 
 **Messages per day by mode**
 
-| Mode                           | Guest | Free |   Gold    | Platinum  |
-| ------------------------------ | :---: | :--: | :-------: | :-------: |
-| Chat                           |   5   |  10  | Unlimited | Unlimited |
-| Characters, debates, roleplays |   —   |  —   | Unlimited | Unlimited |
-| Business, vocab, story, travel |   —   |  —   |    20     | Unlimited |
+| Mode                                                             | Guest | Free |   Gold    | Platinum  |
+| ---------------------------------------------------------------- | :---: | :--: | :-------: | :-------: |
+| Chat                                                             |   5   |  10  | Unlimited | Unlimited |
+| Characters, debates, roleplays                                   |   —   |  —   | Unlimited | Unlimited |
+| Business, negotiation, presentation, vocab, story, travel (each) |   —   |  —   |    20     | Unlimited |
 
 **Tools per day**
 

@@ -24,6 +24,12 @@ export const WELCOME_TEMPLATES: Record<ConversationMode, (params: any) => string
 
   interview: () =>
     "Welcome to your Mock Job Interview! Let's practise 6 tailored questions one at a time, and I'll give you a detailed scorecard at the end.",
+
+  negotiation: () =>
+    "Hi, I'm David, your salary negotiation coach. 💰 We'll practise asking for the pay you want, and I'll play the manager. First, are you negotiating a new job offer or asking for a raise?",
+
+  presentation: () =>
+    "Hi, I'm Sophia, your presentation coach. 📊 We'll build your talk step by step, then practise tricky client questions. What are you presenting, and who is it for?",
 };
 
 // Generate character-specific welcome message

@@ -360,6 +360,8 @@ export const MODE_DEFAULT_VOICES: Record<ConversationMode, VoiceId> = {
   roleplay: "af_sarah",
   character: "af_bella",
   interview: "bm_george",
+  negotiation: "am_michael",
+  presentation: "bf_emma",
 };
 
 export const SPEEDS = [0.8, 0.9, 1.0, 1.1, 1.2] as const;
