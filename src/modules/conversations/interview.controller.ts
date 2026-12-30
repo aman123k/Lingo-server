@@ -3,12 +3,14 @@ import { Type } from "@google/genai";
 import client from "../../config/redis";
 import { generate, generateJson, getLastConversations } from "../../ai/genaiClient";
 import {
-  INTERVIEW_ROLES,
+  DEFAULT_QUESTION_COUNT,
   INTERVIEW_SENIORITIES,
   interviewPrompt,
   interviewScorecardPrompt,
   InterviewRole,
   InterviewSeniority,
+  MAX_QUESTION_COUNT,
+  MIN_QUESTION_COUNT,
 } from "../../ai/prompts/interview.prompt";
 import { wrapTranscript } from "../../ai/prompts/sessionSummary.prompt";
 import { ERROR_MESSAGES } from "../../shared/constants/messages";
@@ -48,35 +50,58 @@ const SCORECARD_SCHEMA = {
 
 const SCORECARD_TTL = 60 * 60 * 24 * 7;
 
-const parseRole = (val: unknown): InterviewRole | null =>
-  typeof val === "string" && (INTERVIEW_ROLES as readonly string[]).includes(val)
-    ? (val as InterviewRole)
-    : null;
+const parseRole = (val: unknown): InterviewRole | null => {
+  if (typeof val !== "string") return null;
+  const cleaned = val.replace(/·/g, " ").replace(/\s+/g, " ").trim();
+  if (cleaned.length < 2 || cleaned.length > 60) return null;
+  return cleaned;
+};
+
+const parseQuestionCount = (val: unknown): number => {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return DEFAULT_QUESTION_COUNT;
+  return Math.max(MIN_QUESTION_COUNT, Math.min(MAX_QUESTION_COUNT, Math.round(n)));
+};
 
 const parseSeniority = (val: unknown): InterviewSeniority | null =>
   typeof val === "string" && (INTERVIEW_SENIORITIES as readonly string[]).includes(val)
     ? (val as InterviewSeniority)
     : null;
 
-const parseTopic = (topic?: string): { role: InterviewRole; seniority: InterviewSeniority } => {
+const parseTopic = (
+  topic?: string
+): { role: InterviewRole; seniority: InterviewSeniority; totalQuestions: number } => {
   if (topic) {
-    const [rawRole, rawSen] = topic.split("·").map((s) => s.trim());
+    const [rawRole, rawSen, rawCount] = topic.split("·").map((s) => s.trim());
     const role = parseRole(rawRole);
     const seniority = parseSeniority(rawSen);
-    if (role && seniority) return { role, seniority };
+    // Legacy topics saved as "Role · Seniority" had 6 questions.
+    const parsedCount = Number(rawCount);
+    const totalQuestions =
+      Number.isFinite(parsedCount) &&
+      parsedCount >= MIN_QUESTION_COUNT &&
+      parsedCount <= MAX_QUESTION_COUNT
+        ? Math.round(parsedCount)
+        : 6;
+    if (role && seniority) return { role, seniority, totalQuestions };
   }
-  return { role: "Software Developer", seniority: "Fresher" };
+  return {
+    role: "Software Developer",
+    seniority: "Fresher",
+    totalQuestions: DEFAULT_QUESTION_COUNT,
+  };
 };
 
 export const startInterview = async (req: Request, res: Response) => {
   const user = req.user as SafeUser;
   const role = parseRole(req.body?.role);
   const seniority = parseSeniority(req.body?.seniority);
+  const totalQuestions = parseQuestionCount(req.body?.totalQuestions);
 
   if (!role || !seniority) {
     return res.status(400).json({
       status: false,
-      message: "Please choose a valid interview role and seniority.",
+      message: "Please enter a valid interview role (2–60 characters) and seniority.",
     });
   }
 
@@ -84,13 +109,13 @@ export const startInterview = async (req: Request, res: Response) => {
 
   const requestedId = cleanSessionId(req.body?.chatSessionId);
   const chatSessionId = requestedId !== "default" ? requestedId : `interview-${Date.now()}`;
-  const topic = `${role} · ${seniority}`;
+  const topic = `${role} · ${seniority} · ${totalQuestions}`;
 
   try {
     const firstQuestion = (
       await generate(
         `Start the mock interview for a ${seniority} ${role} candidate.`,
-        interviewPrompt(user as unknown as User, role, seniority, 1),
+        interviewPrompt(user as unknown as User, role, seniority, 1, totalQuestions),
         "chat"
       )
     ).trim();
@@ -144,9 +169,14 @@ export const interviewChat = async (req: Request, res: Response) => {
       });
     }
 
+    const topicStr =
+      existing[0]?.topic || (typeof req.query.topic === "string" ? req.query.topic : "");
+    const { role, seniority, totalQuestions } = parseTopic(topicStr);
+    const topic = `${role} · ${seniority} · ${totalQuestions}`;
+
     const userTurnsSoFar = existing.filter((m) => m.role === "user").length;
     const isFinished =
-      userTurnsSoFar >= 6 ||
+      userTurnsSoFar >= totalQuestions ||
       existing.some(
         (m) => m.role === "model" && m.content.includes("Your interview scorecard is ready")
       );
@@ -165,23 +195,24 @@ export const interviewChat = async (req: Request, res: Response) => {
       });
     }
 
-    const topicStr =
-      existing[0]?.topic || (typeof req.query.topic === "string" ? req.query.topic : "");
-    const { role, seniority } = parseTopic(topicStr);
-    const topic = `${role} · ${seniority}`;
-
-    // Turns 1..5 use the standard streaming conversation flow
-    if (userTurnsSoFar < 5) {
+    // Turns 1..(totalQuestions - 1) use the standard streaming conversation flow
+    if (userTurnsSoFar < totalQuestions - 1) {
       const nextQ = userTurnsSoFar + 2;
       return await runConversation(req, res, {
         mode: "interview",
-        systemInstruction: interviewPrompt(user as unknown as User, role, seniority, nextQ),
+        systemInstruction: interviewPrompt(
+          user as unknown as User,
+          role,
+          seniority,
+          nextQ,
+          totalQuestions
+        ),
         fields: { topic },
         historyFilter: { chatSessionId },
       });
     }
 
-    // Turn 6: save final answer, generate scorecard, and return closing message + scorecard
+    // Final turn: save answer, generate scorecard, and return closing message + scorecard
     const messageText = readUserMessage(req.body);
     if (!messageText) {
       return res.status(400).json({
@@ -213,14 +244,17 @@ export const interviewChat = async (req: Request, res: Response) => {
 
     const rawScorecard = await generateJson<InterviewScorecard>(
       wrapTranscript(transcript),
-      interviewScorecardPrompt(role, seniority),
+      interviewScorecardPrompt(role, seniority, totalQuestions),
       SCORECARD_SCHEMA,
       "utility"
     );
 
     const scorecard: InterviewScorecard = {
       overallScore: Math.max(0, Math.min(10, Math.round(Number(rawScorecard.overallScore) || 0))),
-      questions: (Array.isArray(rawScorecard.questions) ? rawScorecard.questions : []).slice(0, 6),
+      questions: (Array.isArray(rawScorecard.questions) ? rawScorecard.questions : []).slice(
+        0,
+        totalQuestions
+      ),
       tips: (Array.isArray(rawScorecard.tips) ? rawScorecard.tips : []).slice(0, 3),
     };
 
@@ -234,8 +268,7 @@ export const interviewChat = async (req: Request, res: Response) => {
       console.error("Redis interview scorecard write failed:", err);
     }
 
-    const closingText =
-      "Thank you for completing all 6 questions! Your interview scorecard is ready.";
+    const closingText = `Thank you for a great conversation—we've covered all ${totalQuestions} questions! Your interview scorecard is ready.`;
     const replyDoc = await conversationModel.create({
       role: "model",
       conversationMode: "interview",
