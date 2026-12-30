@@ -287,7 +287,13 @@ The server makes no audio. Each AI reply is sent with a `voice` id and a `voiceK
 
 The ids come from the Kokoro voice catalog in `src/modules/tts/voices.ts`. The first letter is the accent (`a` US, `b` UK) and the second is the gender (`f`, `m`).
 
-**Voices.** Every character, roleplay, debate and travel scenario has its own voice, matched to the character's gender (`npm run assign-voices`). Paid users can pick Jennifer's voice and speed.
+**Voices.** Every character, roleplay, debate and travel scenario has its own voice, matched to the character's gender (`npm run assign-voices`). Paid users can pick Jennifer's voice and speed, while persona modes (`character`, `roleplay`, `debate`, `interview`, `negotiation` for David, and `presentation` for Sophia) keep their character-appropriate voice so a custom `tutorVoice` cannot mismatch a persona's gender.
+
+When server-side Kokoro synthesis is used (`src/modules/tts/kokoroWorker.ts`), `TTS_DTYPE` now defaults to `q8` (~90 MB RAM/disk) instead of `fp32` (~330 MB) so the server stays within 512 MB instances. Set `TTS_DTYPE=fp32` locally for faster CPU synthesis, or `TTS_WARMUP=false` to skip loading the model at startup.
+
+**Mock Job Interview.** `/api/interview/start` and `/api/interview/chat` accept either the 5 preset roles or any custom role (2–60 characters) and a configurable `totalQuestions` count (5–15, default **10**; legacy `Role · Seniority` topics continue to work as 6-question interviews). Prompts follow a natural conversational flow—reacting to the candidate's answer and pacing from warm-up to closing question without announcing `"Question X of Y"`.
+
+**Travel Survival welcome messages.** Intros in `src/shared/templates/welcome.template.ts` omit the `"Jennifer: "` speaker prefix so messages display and read aloud naturally.
 
 ---
 
